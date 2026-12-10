@@ -1,0 +1,7 @@
+geopandas
+pyogrio
+libpysal
+esda
+h3
+requests
+pymannkendall
