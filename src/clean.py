@@ -1,0 +1,113 @@
+"""Pipeline step 2: clean data, snap to roads, assign hexagons."""
+from datetime import date
+from pathlib import Path
+import pandas as pd
+import geopandas as gpd
+import h3
+from shapely.geometry import Polygon
+
+RAW, PROC = Path("data/raw"), Path("data/processed")
+PROC.mkdir(parents=True, exist_ok=True)
+CRS_M = 2952                       # NAD83(CSRS) / MTM zone 10, metres
+FIRST_YEAR = 2015                  # reporting rules changed in 2014
+LAST_YEAR = date.today().year - 1  # last complete year
+H3_RES = 9                         # ~0.1 km2 hexagons; 8 = ~0.7 km2
+SNAP_M = 30
+# Road types to keep from the centreline (check the printed list and edit)
+ROAD_TYPES = ["Expressway", "Expressway Ramp", "Major Arterial", "Major Arterial Ramp",
+              "Minor Arterial", "Minor Arterial Ramp", "Collector", "Collector Ramp", "Local"]
+TORONTO_BOX = dict(xmin=-79.7, xmax=-79.1, ymin=43.55, ymax=43.9)
+
+
+def to_date(s):
+    if pd.api.types.is_numeric_dtype(s):
+        return pd.to_datetime(s, unit="ms", errors="coerce")
+    return pd.to_datetime(s, errors="coerce")
+
+
+def yes(s):
+    return s.fillna("").astype(str).str.strip().str.lower().eq("yes")
+
+
+def in_toronto(gdf):
+    b = TORONTO_BOX
+    return gdf[gdf.geometry.notna()].cx[b["xmin"]:b["xmax"], b["ymin"]:b["ymax"]]
+
+
+def clean_ksi():
+    k = gpd.read_file(RAW / "ksi.gpkg")
+    k["date"] = to_date(k["DATE"])
+    acc = k["ACCNUM"].astype(str).str.strip()
+    fallback = (k["date"].astype(str) + "|" + k["TIME"].astype(str) + "|"
+                + k["STREET1"].astype(str) + "|" + k["STREET2"].astype(str))
+    k["key"] = acc.where(k["ACCNUM"].notna() & (acc != "") & (acc != "None"), fallback)
+    k["fatal"] = k["ACCLASS"].fillna("").eq("Fatal")
+    k["ped"], k["cyc"], k["moto"] = yes(k["PEDESTRIAN"]), yes(k["CYCLIST"]), yes(k["MOTORCYCLE"])
+    agg = k.groupby("key").agg(
+        date=("date", "first"), street1=("STREET1", "first"), street2=("STREET2", "first"),
+        road_class=("ROAD_CLASS", "first"), light=("LIGHT", "first"),
+        fatal=("fatal", "max"), ped=("ped", "max"), cyc=("cyc", "max"), moto=("moto", "max"),
+        people=("date", "size"), geometry=("geometry", "first")).reset_index()
+    out = gpd.GeoDataFrame(agg, geometry="geometry", crs=k.crs)
+    out["year"] = out["date"].dt.year
+    out = out[out["year"].between(FIRST_YEAR, LAST_YEAR)]
+    out = in_toronto(out)
+    print(f"KSI: {len(k):,} people rows -> {len(out):,} collisions ({FIRST_YEAR}-{LAST_YEAR})")
+    return out
+
+
+def clean_collisions():
+    c = gpd.read_file(RAW / "collisions.gpkg")
+    c["date"] = to_date(c["OCC_DATE"])
+    c["year"] = c["date"].dt.year
+    c = c[c["year"].between(FIRST_YEAR, LAST_YEAR)]
+    c = in_toronto(c)
+    c["injury"] = yes(c["INJURY_COLLISIONS"]) | (c["FATALITIES"].fillna(0) > 0)
+    print(f"All collisions: {len(c):,}")
+    return c[["EVENT_UNIQUE_ID", "date", "year", "injury", "geometry"]]
+
+
+def snap_to_roads(pts):
+    roads = gpd.read_file(RAW / "centreline.geojson").to_crs(CRS_M)
+    if "FEATURE_CODE_DESC" in roads.columns:
+        print("Road types in the centreline:", sorted(roads["FEATURE_CODE_DESC"].dropna().unique()))
+        kept = roads[roads["FEATURE_CODE_DESC"].isin(ROAD_TYPES)]
+        if len(kept) == 0:
+            print("WARNING: no roads matched ROAD_TYPES - using all lines. Edit ROAD_TYPES.")
+        else:
+            roads = kept
+    id_col = "CENTRELINE_ID" if "CENTRELINE_ID" in roads.columns else roads.columns[0]
+    p = pts.to_crs(CRS_M)
+    s = gpd.sjoin_nearest(p, roads[[id_col, "geometry"]], how="left",
+                          max_distance=SNAP_M, distance_col="snap_m")
+    s = s[~s.index.duplicated()].drop(columns="index_right").rename(columns={id_col: "segment_id"})
+    print(f"  {s['segment_id'].isna().sum():,} crashes had no road within {SNAP_M} m")
+    return s.to_crs(4326)
+
+
+def add_hex(gdf):
+    gdf["hex_id"] = [h3.latlng_to_cell(pt.y, pt.x, H3_RES) for pt in gdf.geometry]
+    return gdf
+
+
+def build_hexes(extra_ids):
+    city = gpd.read_file(RAW / "neighbourhoods.geojson").to_crs(4326).union_all()
+    cells = set(h3.geo_to_cells(city, H3_RES)) | set(extra_ids)
+    polys = [Polygon([(lng, lat) for lat, lng in h3.cell_to_boundary(c)]) for c in cells]
+    return gpd.GeoDataFrame({"hex_id": list(cells)}, geometry=polys, crs=4326)
+
+
+def main():
+    ksi = add_hex(snap_to_roads(clean_ksi()))
+    col = add_hex(clean_collisions())
+    hexes = build_hexes(ksi["hex_id"])
+    ksi.to_file(PROC / "ksi.gpkg")
+    col.to_file(PROC / "collisions.gpkg")
+    hexes.to_file(PROC / "hexes.gpkg")
+    print(f"Hexagons covering Toronto: {len(hexes):,}")
+    print("KSI collisions per year:")
+    print(ksi.groupby("year").size().to_string())
+
+
+if __name__ == "__main__":
+    main()

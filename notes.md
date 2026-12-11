@@ -18,3 +18,6 @@ Looks like the later years have a common trend of having less accidents. This is
 Obviously from the heatmap, Downtown Toronto had the biggest clustering, specifically Richmond St W and University Ave. Also another clustering at Markham Road and Steeles, in Scarborough.
 
 Locations of the data are generally pretty accurate, except with some cases where same intersections (NAME 1 and NAME 2) have different positions in terms of actual geospatial location. Would be staggered, and is a bit inconsistent. Also interested in learning how they choose the NAME 1 and NAME 2, as both variables can be switched around and be still the same intersection. This also creates inconsistencies.
+
+Centreline taken from https://open.toronto.ca/dataset/toronto-centreline-tcl/
+Neighbourhoods taken from https://open.toronto.ca/dataset/neighbourhoods
