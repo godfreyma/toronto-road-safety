@@ -37,7 +37,7 @@ let years = '';
 
 const map = new mapboxgl.Map({
   container: 'map',
-  style: 'mapbox://styles/godfreyma/cmxjl1lym000p01s44dv2aocb',
+  style: 'mapbox://styles/godfreyma/cmxiirkt9004e01sah2uy13rh',
   center: [-79.38, 43.71],
   zoom: 10.3
 });
