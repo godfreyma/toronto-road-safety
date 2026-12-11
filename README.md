@@ -4,7 +4,7 @@ A map of where fatal and serious-injury crashes cluster in Toronto, and whether 
 
 **Live map:** https://godfreyma.github.io/toronto-road-safety/
 
-![Web map](images/web_map.png)
+![Web map](images/hotspots_overall.png)
 
 ## What I found (2015-2023)
 
