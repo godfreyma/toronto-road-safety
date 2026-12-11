@@ -229,17 +229,6 @@ map.on('load', async () => {
         'icon-allow-overlap': true, visibility: 'none',
         'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 15, 1.1]
       } });
-    map.on('click', 'pts', (e) => {
-      const p = e.features[0].properties;
-      const ok = (v) => v != null && v !== 'null' && v !== '';
-      const where = [p.street1, p.street2].filter(ok).map(esc).join(' &amp; ');
-      const who = [p.ped == 1 && 'pedestrian', p.cyc == 1 && 'cyclist', p.moto == 1 && 'motorcyclist'].filter(Boolean);
-      const involved = who.length ? `Vehicle and ${who.join(' and ')}` : 'Vehicles only';
-      const type = ok(p.impact) ? String(p.impact).toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : null;
-      popup(e, `<b>${where || 'Collision'}</b><br>${esc(p.year)} · ${p.fatal == 1 ? 'Fatal' : 'Serious injury'}<br>` +
-        `Involved: ${esc(involved)}<br>` + (type ? `Crash type: ${esc(type)}<br>` : '') + (ok(p.people) ? `People involved: ${esc(p.people)}<br>` : '') + 
-         (ok(p.road_class) ? `<span class="pop-muted">${esc(p.road_class)}</span>` : ''));
-  });
   } else {
     $('rlcRow').style.display = 'none';
     $('rlcTab').style.display = 'none';
@@ -296,9 +285,14 @@ map.on('load', async () => {
   });
   map.on('click', 'pts', (e) => {
     const p = e.features[0].properties;
-    const where = [p.street1, p.street2].filter((s) => s && s !== 'null').map(esc).join(' &amp; ');
-    popup(e, `<b>${where || 'Collision'}</b><br>${esc(p.year)} · ${p.fatal ? 'Fatal' : 'Serious injury'}` +
-      (p.road_class && p.road_class !== 'null' ? `<br><span class="pop-muted">${esc(p.road_class)}</span>` : ''));
+    const ok = (v) => v != null && v !== 'null' && v !== '';
+    const where = [p.street1, p.street2].filter(ok).map(esc).join(' &amp; ');
+    const who = [p.ped == 1 && 'pedestrian', p.cyc == 1 && 'cyclist', p.moto == 1 && 'motorcyclist'].filter(Boolean);
+    const involved = who.length ? `Vehicle and ${who.join(' and ')}` : 'Vehicles only';
+    const type = ok(p.impact) ? String(p.impact).toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : null;
+    popup(e, `<b>${where || 'Collision'}</b><br>${esc(p.year)} · ${p.fatal == 1 ? 'Fatal' : 'Serious injury'}<br>` +
+      `Involved: ${esc(involved)}<br>` + (type ? `Crash type: ${esc(type)}<br>` : '') + (ok(p.people) ? `People involved: ${esc(p.people)}<br>` : '') + 
+       (ok(p.road_class) ? `<span class="pop-muted">${esc(p.road_class)}</span>` : ''));
   });
   for (const id of ['hex', 'pts', 'rlc']) {
     map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
