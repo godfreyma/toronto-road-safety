@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toronto Road Safety Hotspots</title>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.css" rel="stylesheet">
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- left: the story -->
+  <aside id="panel">
+    <header class="ph">
+      <h1>Toronto serious crash hotspots</h1>
+      <p id="lede">Loading…</p>
+      <button type="button" id="collapse" aria-expanded="true">Hide</button>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="hot" aria-selected="true">Hotspots</button>
+      <button type="button" role="tab" data-tab="crash" aria-selected="false">Crashes</button>
+      <button type="button" role="tab" data-tab="rlc" aria-selected="false" id="rlcTab">Cameras</button>
+      <button type="button" role="tab" data-tab="about" aria-selected="false">Data</button>
+    </nav>
+
+    <div class="pbody">
+      <section data-pane="hot">
+        <div class="views" id="mode" role="radiogroup" aria-label="Hotspot view">
+          <label><input type="radio" name="mode" value="category" checked> Trend</label>
+          <label><input type="radio" name="mode" value="hotspot"> All years</label>
+          <label><input type="radio" name="mode" value="ped_hotspot"> Pedestrians</label>
+        </div>
+        <p class="note" id="hotNote"></p>
+        <div id="legend"></div>
+        <p class="note">Click a row to hide it. Counts are hexagons (about 0.1 km² each).</p>
+      </section>
+
+      <section data-pane="crash" hidden>
+        <p class="note">These filters change the crash dots and density only. Hotspots always use all years.</p>
+        <label class="field">Involving
+          <select id="user">
+            <option value="all">Anyone</option>
+            <option value="ped">Pedestrians</option>
+            <option value="cyc">Cyclists</option>
+            <option value="moto">Motorcyclists</option>
+          </select>
+        </label>
+        <label class="field">From <b id="yearLabel"></b> on
+          <input type="range" id="year">
+          <span class="ends"><span id="yMin"></span><span id="yMax"></span></span>
+        </label>
+        <div class="ptkey">
+          <span><i class="dot fatal"></i>Fatal</span>
+          <span><i class="dot serious"></i>Serious injury</span>
+        </div>
+      </section>
+
+      <section data-pane="rlc" hidden>
+        <p>Red light cameras ticket drivers who run a red. Did crashes nearby drop once a camera went in?</p>
+        <p id="rlcStats" class="stat"></p>
+        <h2>Findings</h2>
+        <ul class="findings">
+          <li>Overall: about 7% better than the city.</li>
+          <li>Cameras from 2017 (before COVID): about 10% better. This is the most reliable result.</li>
+          <li>Cameras from 2021 to 2023: no clear effect. Pandemic traffic skews these.</li>
+        </ul>
+        <h2>Icons</h2>
+        <div class="iconkey">
+          <span><img id="keyGood" alt="">Better than the city</span>
+          <span><img id="keyBad" alt="">Worse than the city</span>
+          <span><img id="keyNa" alt="">Not enough crashes to tell</span>
+        </div>
+        <p class="note">Method: all crashes within 50 m, 2 years before and after each camera started, compared with the city over the same years. Treat it as a pattern. Cameras often go where crashes just spiked, so some drop was likely anyway.</p>
+        <button type="button" id="rlcOn" class="textbtn">Show cameras</button>
+      </section>
+
+      <section data-pane="about" hidden>
+        <dl class="updates">
+          <dt>Data refreshed</dt><dd id="uRefreshed">–</dd>
+          <dt>Next refresh</dt><dd id="uNext">–</dd>
+          <dt id="uCodeLabel">Map last edited</dt><dd id="uCode">–</dd>
+        </dl>
+        <h2>Sources</h2>
+        <table class="src">
+          <thead><tr><th>Dataset</th><th>Source updated</th><th>Pulled</th></tr></thead>
+          <tbody id="srcRows"><tr><td colspan="3">Loading…</td></tr></tbody>
+        </table>
+        <p class="note">Crashes come from Toronto Police. Roads, neighbourhoods and cameras come from City of Toronto Open Data. Police verify serious crashes before release, so recent months fill in later.</p>
+      </section>
+    </div>
+  </aside>
+
+  <!-- right: layer list -->
+  <aside id="layers">
+    <button type="button" id="layersBtn" aria-expanded="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Zm-7.6 9L2 13.2l10 5 10-5-2.4-1.2L12 15.8 4.4 12Zm0 4L2 17.2l10 5 10-5-2.4-1.2L12 19.8 4.4 16Z" fill="currentColor"/></svg>
+      Layers
+    </button>
+    <div id="layerList">
+      <label class="lyr"><input type="checkbox" data-layer="hex" checked>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l5 9-5 9H7l-5-9 5-9Z" fill="#ff5a1f" fill-opacity=".45" stroke="#ff5a1f" stroke-width="1.6"/></svg>
+        <span>Hotspots</span></label>
+      <label class="lyr"><input type="checkbox" data-layer="heat" checked>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="hg"><stop offset="0" stop-color="#ffe2c4"/><stop offset=".45" stop-color="#ff3d2e"/><stop offset=".8" stop-color="#ff7a00" stop-opacity=".5"/><stop offset="1" stop-color="#ff7a00" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#hg)"/></svg>
+        <span>Crash density</span></label>
+      <label class="lyr"><input type="checkbox" data-layer="pts" checked>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="8" r="3" fill="#fff" stroke="#0b0c0e" stroke-width="1.2"/><circle cx="16" cy="7" r="3" fill="#8f9aa8" stroke="#0b0c0e" stroke-width="1.2"/><circle cx="12" cy="16" r="3" fill="#8f9aa8" stroke="#0b0c0e" stroke-width="1.2"/></svg>
+        <span>Crashes <small>zoom in</small></span></label>
+      <label class="lyr" id="rlcRow"><input type="checkbox" data-layer="rlc">
+        <img id="rlcIcon" alt="">
+        <span>Red light cameras</span></label>
+    </div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
