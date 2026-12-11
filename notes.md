@@ -25,3 +25,9 @@ Neighbourhoods taken from https://open.toronto.ca/dataset/neighbourhoods
 Upon looking at pedestrian hotspots: Not much difference from regular hotspots and pedestrian hotspots, but there are more cells coloured under "Hot spot 99%". More hotspots located alongside south of the 401, and more cases north of 401 as well. Downtown is pretty much the same, just all of it is a hotspot, nothing new under the sun.
 
 Sticking with H3_Res = 9, want more precise hexagons.
+
+When filtered for emerging hotspots, we categorized for 3 things: New, Consecutive, and Intensifying. Intensifying indicating hot in at least 90% of years including the last, and trend is going up. New meaning hot in the final year only. There are zero intensifying tiles, but plenty of New and Consecutive tiles. 
+Consecutive includes areas in Downtown such as Richmond St E and Jarvis, Sheppard Ave W and Allen Rd (Downsview Airport)
+New areas are spread throughout the GTA, but none in Downtown. As always nothing new under the sun.
+
+Looking at the sattelite imagery, interesting to note down. New hotspot came up where near a school and baseball diamonds/facilities? Latest data is in 2023, I would think speed cameras would still be around at this time. But when looking at the KSI, it would be at main intersections.
