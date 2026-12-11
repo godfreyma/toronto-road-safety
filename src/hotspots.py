@@ -110,7 +110,7 @@ def main():
     for c in ["fatal", "ped", "cyc", "moto"]:
         p[c] = p[c].astype(int)
     p["year"] = p["year"].astype(int)
-    p[["year", "fatal", "ped", "cyc", "moto", "street1", "street2", "road_class", "geometry"]] \
+    p[["year", "fatal", "ped", "cyc", "moto", "people", "impact", "street1", "street2", "road_class", "geometry"]] \
         .to_file(OUT / "ksi_points.geojson", driver="GeoJSON", COORDINATE_PRECISION=5)
     meta = {"updated": date.today().isoformat(),
             "first_year": first, "last_year": int(ksi["year"].max()),

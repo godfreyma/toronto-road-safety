@@ -229,16 +229,17 @@ map.on('load', async () => {
         'icon-allow-overlap': true, visibility: 'none',
         'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 15, 1.1]
       } });
-    map.on('click', 'rlc', (e) => {
+    map.on('click', 'pts', (e) => {
       const p = e.features[0].properties;
-      const rel = p.relative_effect == null || p.relative_effect === 'null' ? null : +p.relative_effect;
-      let verdict = '<span class="pop-muted">Not enough crashes to tell</span>';
-      if (rel != null && rel < 1) verdict = `<span class="pop-good">${Math.round((1 - rel) * 100)}% better</span> than the city`;
-      if (rel != null && rel > 1) verdict = `<span class="pop-bad">${Math.round((rel - 1) * 100)}% worse</span> than the city`;
-      if (rel === 1) verdict = 'Same as the city';
-      popup(e, `<b>Red light camera</b><br><span class="pop-muted">Since ${esc(p.start)}</span><br>` +
-        `Crashes within 50 m: ${esc(p.before)} before, ${esc(p.after)} after (2 years each)<br>${verdict}`);
-    });
+      const ok = (v) => v != null && v !== 'null' && v !== '';
+      const where = [p.street1, p.street2].filter(ok).map(esc).join(' &amp; ');
+      const who = [p.ped == 1 && 'pedestrian', p.cyc == 1 && 'cyclist', p.moto == 1 && 'motorcyclist'].filter(Boolean);
+      const involved = who.length ? `Vehicle and ${who.join(' and ')}` : 'Vehicles only';
+      const type = ok(p.impact) ? String(p.impact).toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : null;
+      popup(e, `<b>${where || 'Collision'}</b><br>${esc(p.year)} · ${p.fatal == 1 ? 'Fatal' : 'Serious injury'}<br>` +
+        `Involved: ${esc(involved)}<br>` + (type ? `Crash type: ${esc(type)}<br>` : '') + (ok(p.people) ? `People involved: ${esc(p.people)}<br>` : '') + 
+         (ok(p.road_class) ? `<span class="pop-muted">${esc(p.road_class)}</span>` : ''));
+  });
   } else {
     $('rlcRow').style.display = 'none';
     $('rlcTab').style.display = 'none';

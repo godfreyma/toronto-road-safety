@@ -45,7 +45,7 @@ def clean_ksi():
     k["ped"], k["cyc"], k["moto"] = yes(k["PEDESTRIAN"]), yes(k["CYCLIST"]), yes(k["MOTORCYCLE"])
     agg = k.groupby("key").agg(
         date=("date", "first"), street1=("STREET1", "first"), street2=("STREET2", "first"),
-        road_class=("ROAD_CLASS", "first"), light=("LIGHT", "first"),
+        road_class=("ROAD_CLASS", "first"), light=("LIGHT", "first"), impact=("IMPACTYPE", "first"),
         fatal=("fatal", "max"), ped=("ped", "max"), cyc=("cyc", "max"), moto=("moto", "max"),
         people=("date", "size"), geometry=("geometry", "first")).reset_index()
     out = gpd.GeoDataFrame(agg, geometry="geometry", crs=k.crs)
