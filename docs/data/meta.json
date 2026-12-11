@@ -1,0 +1,15 @@
+{
+  "updated": "2026-12-10",
+  "first_year": 2015,
+  "last_year": 2023,
+  "ksi_collisions": 2835,
+  "period_years": 1,
+  "categories": {
+    "No pattern": 5296,
+    "Sporadic": 318,
+    "New": 129,
+    "Consecutive": 26,
+    "Persistent": 8,
+    "Historical": 1
+  }
+}

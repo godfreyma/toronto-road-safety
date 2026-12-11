@@ -21,3 +21,7 @@ Locations of the data are generally pretty accurate, except with some cases wher
 
 Centreline taken from https://open.toronto.ca/dataset/toronto-centreline-tcl/
 Neighbourhoods taken from https://open.toronto.ca/dataset/neighbourhoods
+
+Upon looking at pedestrian hotspots: Not much difference from regular hotspots and pedestrian hotspots, but there are more cells coloured under "Hot spot 99%". More hotspots located alongside south of the 401, and more cases north of 401 as well. Downtown is pretty much the same, just all of it is a hotspot, nothing new under the sun.
+
+Sticking with H3_Res = 9, want more precise hexagons.
