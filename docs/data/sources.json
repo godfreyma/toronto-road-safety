@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Killed or seriously injured collisions (Toronto Police)",
+    "source_updated": "2024-05-03",
+    "pulled": "2026-12-11"
+  },
+  {
+    "name": "All reported collisions (Toronto Police)",
+    "source_updated": "2026-10-08",
+    "pulled": "2026-12-11"
+  },
+  {
+    "name": "Road centreline (City of Toronto)",
+    "source_updated": "2026-12-10",
+    "pulled": "2026-12-11"
+  },
+  {
+    "name": "Neighbourhoods (City of Toronto)",
+    "source_updated": "2026-11-24",
+    "pulled": "2026-12-11"
+  },
+  {
+    "name": "Red light cameras (City of Toronto)",
+    "source_updated": "2026-12-11",
+    "pulled": null
+  }
+]
