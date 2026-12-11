@@ -1,7 +1,7 @@
-mapboxgl.accessToken = 'pk.eyJ1IjoiZ29kZnJleW1hIiwiYSI6ImNtbW1mZm9xYzIwbnkycnE3ZXVpOWFyYXYifQ.la5zJeYfT_h1VxsZ0XVh1Q';
+mapboxgl.accessToken = 'pk.eyJ1IjoiZ29kZnJleW1hIiwiYSI6ImNteGlrcGtkcTAwazAyenB6MXU4bmJ5aDUifQ.Qq7J5fZKPUwmEu89iRCYmQ';
 
 // Your GitHub repo, used to show when the map's code last changed. Leave '' to hide that line.
-const REPO = 'YOUR-GITHUB-USERNAME/toronto-road-safety';
+const REPO = 'godfreyma/toronto-road-safety';
 
 // ---------- colours and legend text ----------
 const HEX = {
