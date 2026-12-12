@@ -15,9 +15,9 @@ const HEX = {
     ['Historical', '#8fd0ff', 'Was hot, not anymore']
   ],
   hotspot: [
-    ['Hot spot 99%', '#ff2d55', 'Very strong cluster'],
-    ['Hot spot 95%', '#ff7a00', 'Strong cluster'],
-    ['Hot spot 90%', '#ffcc00', 'Moderate cluster']
+    ['Hot spot 99%', '#ff2d55', 'Centre of a very strong cluster'],
+    ['Hot spot 95%', '#ff7a00', 'Centre of a strong cluster'],
+    ['Hot spot 90%', '#ffcc00', 'Centre of a moderate cluster']
   ]
 };
 HEX.ped_hotspot = HEX.hotspot;
