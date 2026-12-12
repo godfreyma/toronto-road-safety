@@ -15,9 +15,9 @@ const HEX = {
     ['Historical', '#8fd0ff', 'Was hot, not anymore']
   ],
   hotspot: [
-    ['Hot spot 99%', '#ff2d55', 'Centre of a very strong cluster'],
-    ['Hot spot 95%', '#ff7a00', 'Centre of a strong cluster'],
-    ['Hot spot 90%', '#ffcc00', 'Centre of a moderate cluster']
+    ['Hot spot 99%', '#ff2d55', 'Centre of a very strong crash cluster'],
+    ['Hot spot 95%', '#ff7a00', 'Centre of a strong crash cluster'],
+    ['Hot spot 90%', '#ffcc00', 'Centre of a moderate crash cluster']
   ]
 };
 HEX.ped_hotspot = HEX.hotspot;
@@ -26,7 +26,7 @@ const NOTES = {
   hotspot: 'All crashes',
   ped_hotspot: 'Crashes involving pedestrians'
 };
-const GROUPS = { hex: ['hex', 'hex-line'], heat: ['heat'], pts: ['pts'], rlc: ['rlc'] };
+const GROUPS = { hex: ['hex', 'hex-line'], heat: ['heat'], pts: ['pts', 'clusters', 'cluster-count'], rlc: ['rlc'] };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -122,6 +122,15 @@ function pointFilter() {
   return f;
 }
 
+const ok = (v) => v != null && v !== 'null' && v !== '';
+function involvedText(p) {
+  const who = [p.ped == 1 && 'pedestrian', p.cyc == 1 && 'cyclist', p.moto == 1 && 'motorcyclist'].filter(Boolean);
+  return who.length ? `Vehicle and ${who.join(' and ')}` : 'Vehicles only';
+}
+function crashType(p) {
+  return ok(p.impact) ? String(p.impact).toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : null;
+}
+
 function popup(e, html) {
   new mapboxgl.Popup({ maxWidth: '260px' }).setLngLat(e.lngLat).setHTML(html).addTo(map);
 }
@@ -161,10 +170,11 @@ async function fillDataTab(meta) {
 
 // ---------- build the map ----------
 map.on('load', async () => {
-  const [meta, hexes, rlc] = await Promise.all([
+  const [meta, hexes, rlc, ksiPts] = await Promise.all([
     fetch('data/meta.json').then((r) => r.json()),
     fetch('data/hotspots.geojson').then((r) => r.json()),
-    fetch('data/vz_sites.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    fetch('data/vz_sites.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch('data/ksi_points.geojson').then((r) => r.json())
   ]);
   hexData = hexes;
   years = `${meta.first_year}–${meta.last_year}`;
@@ -188,7 +198,8 @@ map.on('load', async () => {
   map.addLayer({ id: 'hex-line', type: 'line', source: 'hex',
     paint: { 'line-color': hexColor(), 'line-width': 0.8, 'line-opacity': 0.9 }, filter: hexFilter() }, firstLabel);
 
-  map.addSource('ksi', { type: 'geojson', data: 'data/ksi_points.geojson' });
+  // heatmap uses the raw points; the dots use a clustered copy
+  map.addSource('ksi', { type: 'geojson', data: ksiPts });
   map.addLayer({ id: 'heat', type: 'heatmap', source: 'ksi', maxzoom: 14,
     paint: {
       'heatmap-radius': 12,
@@ -196,12 +207,62 @@ map.on('load', async () => {
         0, 'rgba(0,0,0,0)', 0.2, 'rgba(255,120,0,0.35)', 0.5, '#ff7a00', 0.8, '#ff3d2e', 1, '#ffe2c4'],
       'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 14, 0]
     } }, firstLabel);
-  map.addLayer({ id: 'pts', type: 'circle', source: 'ksi', minzoom: 12.5,
+  // ---------- crash clusters: numbers when zoomed out, single dots when zoomed in ----------
+  map.addSource('ksi-cl', {
+    type: 'geojson', data: ksiPts, cluster: true, clusterRadius: 45, clusterMaxZoom: 22,
+    clusterProperties: { fatal: ['+', ['get', 'fatal']] }   // number of fatal crashes in each cluster
+  });
+  map.addLayer({ id: 'clusters', type: 'circle', source: 'ksi-cl', minzoom: 11, filter: ['has', 'point_count'],
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 3, 16, 6],
+      'circle-color': ['interpolate', ['linear'], ['get', 'point_count'],
+        2, '#6b3d22',    // few crashes: dim orange (heatmap's faint edge)
+        8, '#b85a1a',
+        20, '#ff7a00',   // heatmap's middle orange
+        50, '#ff3d2e'    // heatmap's red: the biggest clusters only
+      ],
+      'circle-opacity': 0.95,
+      'circle-radius': ['step', ['get', 'point_count'], 11, 5, 14, 20, 18, 50, 23],
+      'circle-stroke-width': 2,
+      'circle-stroke-color': ['case', ['>', ['get', 'fatal'], 0], '#ffffff', '#8f9aa8']
+    } });
+  map.addLayer({ id: 'cluster-count', type: 'symbol', source: 'ksi-cl', minzoom: 11, filter: ['has', 'point_count'],
+    layout: {
+      'text-field': ['get', 'point_count_abbreviated'],
+      'text-font': ['DIN Offc Pro Medium', 'Arial Unicode MS Bold'],
+      'text-size': 12, 'text-allow-overlap': true
+    },
+    paint: { 'text-color': '#ffffff', 'text-halo-color': '#0b0c0e', 'text-halo-width': 1.2 } });
+  map.addLayer({ id: 'pts', type: 'circle', source: 'ksi-cl', minzoom: 11, filter: ['!', ['has', 'point_count']],
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3, 16, 6],
       'circle-color': ['case', ['==', ['get', 'fatal'], 1], '#ffffff', '#8f9aa8'],
       'circle-stroke-width': 1.5, 'circle-stroke-color': '#0b0c0e'
     } });
+
+  // click a cluster: zoom in, or list the crashes if they're all at the same spot
+  map.on('click', 'clusters', (e) => {
+    const f = e.features[0];
+    const src = map.getSource('ksi-cl');
+    const id = f.properties.cluster_id;
+    src.getClusterExpansionZoom(id, (err, zoom) => {
+      if (err) return;
+      if (zoom < 20 && map.getZoom() < 17) {
+        map.easeTo({ center: f.geometry.coordinates, zoom });
+        return;
+      }
+      src.getClusterLeaves(id, 100, 0, (err2, leaves) => {
+        if (err2) return;
+        const rows = leaves.slice(0, 8).map((l) => {
+          const p = l.properties;
+          return `${esc(p.year)} · ${p.fatal == 1 ? 'Fatal' : 'Serious injury'} · ${esc(involvedText(p))}`;
+        });
+        const first = leaves[0] ? leaves[0].properties : {};
+        const where = [first.street1, first.street2].filter(ok).map(esc).join(' &amp; ');
+        popup(e, `<b>${leaves.length} crashes at this spot</b>` + (where ? `<br><span class="pop-muted">${where}</span>` : '') +
+          `<br>${rows.join('<br>')}` + (leaves.length > 8 ? `<br><span class="pop-muted">and ${leaves.length - 8} more</span>` : ''));
+      });
+    });
+  });
 
   if (rlc) {
     $('rlcIcon').src = trafficLightIcon(64).toDataURL();
@@ -268,8 +329,12 @@ map.on('load', async () => {
   });
 
   const updatePoints = () => {
-    $('yearLabel').textContent = $('year').value;
-    map.setFilter('pts', pointFilter());
+    const y0 = +$('year').value, u = $('user').value;
+    $('yearLabel').textContent = y0;
+    map.getSource('ksi-cl').setData({
+      type: 'FeatureCollection',
+      features: ksiPts.features.filter((f) => f.properties.year >= y0 && (u === 'all' || f.properties[u] == 1))
+    });
     map.setFilter('heat', pointFilter());
   };
   $('user').addEventListener('change', updatePoints);
@@ -279,22 +344,23 @@ map.on('load', async () => {
   map.on('click', 'hex', (e) => {
     const p = e.features[0].properties;
     const row = HEX.category.find((r) => r[0] === p.category);
+    const none = Number(p.ksi) === 0
+      ? '<br><span class="pop-muted">No serious crashes in this hexagon itself. It counts as a hotspot because the hexagons around it have many.</span>'
+      : '';
     popup(e, `<b>${p.category === 'No pattern' ? 'No trend pattern' : esc(p.category)}</b><br>` +
       (row ? `<span class="pop-muted">${esc(row[2])}</span><br>` : '') +
-      `${esc(p.ksi)} serious crashes, ${years}<br>Hotspot in ${esc(p.years_hot)} of those years`);
+      `${esc(p.ksi)} serious crashes here, ${years}<br>Hotspot in ${esc(p.years_hot)} of those years` + none);
   });
   map.on('click', 'pts', (e) => {
     const p = e.features[0].properties;
-    const ok = (v) => v != null && v !== 'null' && v !== '';
     const where = [p.street1, p.street2].filter(ok).map(esc).join(' &amp; ');
-    const who = [p.ped == 1 && 'pedestrian', p.cyc == 1 && 'cyclist', p.moto == 1 && 'motorcyclist'].filter(Boolean);
-    const involved = who.length ? `Vehicle and ${who.join(' and ')}` : 'Vehicles only';
-    const type = ok(p.impact) ? String(p.impact).toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : null;
+    const involved = involvedText(p);
+    const type = crashType(p);
     popup(e, `<b>${where || 'Collision'}</b><br>${esc(p.year)} · ${p.fatal == 1 ? 'Fatal' : 'Serious injury'}<br>` +
       `Involved: ${esc(involved)}<br>` + (type ? `Crash type: ${esc(type)}<br>` : '') + (ok(p.people) ? `People involved: ${esc(p.people)}<br>` : '') + 
        (ok(p.road_class) ? `<span class="pop-muted">${esc(p.road_class)}</span>` : ''));
   });
-  for (const id of ['hex', 'pts', 'rlc']) {
+  for (const id of ['hex', 'pts', 'rlc', 'clusters']) {
     map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
   }
