@@ -151,3 +151,4 @@ h2 { font-size: 13px; font-weight: 600; margin: 18px 0 6px; }
 
 .textbtn.small { margin-top: 8px; padding: 5px 10px; font-size: 12.5px; }
 .note b { color: var(--text); font-weight: 600; }
+.mapboxgl-popup-content a { color: #ff8a4c; font-weight: 600; }

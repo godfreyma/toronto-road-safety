@@ -26,7 +26,7 @@ const NOTES = {
   hotspot: 'All crashes',
   ped_hotspot: 'Crashes involving pedestrians'
 };
-const GROUPS = { hex: ['hex', 'hex-line'], heat: ['heat'], pts: ['pts', 'clusters', 'cluster-count'], rlc: ['rlc'] };
+const GROUPS = { hex: ['hex', 'hex-line'], heat: ['heat'], pts: ['pts', 'clusters', 'cluster-count'], rlc: ['rlc'], sat: ['satellite'] };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -132,6 +132,13 @@ function crashType(p) {
   return ok(p.impact) ? String(p.impact).toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : null;
 }
 
+// Google Street View at a point (opens the newest imagery; older years are under "See more dates")
+function streetView(lng, lat, year) {
+  const url = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
+  return `<br><a href="${url}" target="_blank" rel="noopener">Open Street View</a>` +
+    (year ? `<br><span class="pop-muted">For ${esc(year)}, use "See more dates" in Street View</span>` : '');
+}
+
 function popup(e, html) {
   new mapboxgl.Popup({ maxWidth: '260px' }).setLngLat(e.lngLat).setHTML(html).addTo(map);
 }
@@ -192,6 +199,11 @@ map.on('load', async () => {
 
   // hexagons and heatmap go under the basemap's labels so street names stay readable
   const firstLabel = (map.getStyle().layers.find((l) => l.type === 'symbol') || {}).id;
+
+  // satellite imagery (off by default), under the data and the basemap labels
+  map.addSource('satellite', { type: 'raster', url: 'mapbox://mapbox.satellite', tileSize: 256 });
+  map.addLayer({ id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: 'none' },
+    paint: { 'raster-brightness-max': 0.8, 'raster-saturation': -0.2 } }, firstLabel);
 
   map.addSource('hex', { type: 'geojson', data: hexes });
   map.addLayer({ id: 'hex', type: 'fill', source: 'hex',
@@ -260,7 +272,8 @@ map.on('load', async () => {
         const first = leaves[0] ? leaves[0].properties : {};
         const where = [first.street1, first.street2].filter(ok).map(esc).join(' &amp; ');
         popup(e, `<b>${leaves.length} crashes at this spot</b>` + (where ? `<br><span class="pop-muted">${where}</span>` : '') +
-          `<br>${rows.join('<br>')}` + (leaves.length > 8 ? `<br><span class="pop-muted">and ${leaves.length - 8} more</span>` : ''));
+          `<br>${rows.join('<br>')}` + (leaves.length > 8 ? `<br><span class="pop-muted">and ${leaves.length - 8} more</span>` : '') +
+          streetView(...f.geometry.coordinates));
       });
     });
   });
@@ -304,6 +317,9 @@ map.on('load', async () => {
   document.querySelectorAll('[data-layer]').forEach((cb) => cb.addEventListener('change', () => {
     for (const id of GROUPS[cb.dataset.layer]) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', cb.checked ? 'visible' : 'none');
+    }
+    if (cb.dataset.layer === 'sat') {
+      map.setPaintProperty('hex', 'fill-opacity', cb.checked ? 0.3 : 0.45);
     }
     if (cb === rlcBox) {
       $('rlcOn').hidden = cb.checked;
@@ -371,7 +387,8 @@ map.on('load', async () => {
     const type = crashType(p);
     popup(e, `<b>${where || 'Collision'}</b><br>${esc(p.year)} · ${p.fatal == 1 ? 'Fatal' : 'Serious injury'}<br>` +
       `Involved: ${esc(involved)}<br>` + (type ? `Crash type: ${esc(type)}<br>` : '') + (ok(p.people) ? `People involved: ${esc(p.people)}<br>` : '') + 
-       (ok(p.road_class) ? `<span class="pop-muted">${esc(p.road_class)}</span>` : ''));
+       (ok(p.road_class) ? `<span class="pop-muted">${esc(p.road_class)}</span>` : '') +
+      streetView(...e.features[0].geometry.coordinates, p.year));
   });
   for (const id of ['hex', 'pts', 'rlc', 'clusters']) {
     map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
