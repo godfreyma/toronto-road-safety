@@ -1,13 +1,14 @@
 {
-  "updated": "2026-12-11",
+  "updated": "2026-12-14",
   "first_year": 2015,
   "last_year": 2023,
   "ksi_collisions": 2835,
   "period_years": 1,
+  "ksi_share_city": 0.0055,
   "categories": {
-    "No pattern": 5296,
-    "Sporadic": 318,
-    "New": 129,
+    "No pattern": 5297,
+    "Sporadic": 319,
+    "New": 128,
     "Consecutive": 26,
     "Persistent": 8,
     "Historical": 1

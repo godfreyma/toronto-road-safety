@@ -9,8 +9,8 @@ const HEX = {
     ['Intensifying', '#ff2d55', 'Hot most years, getting worse'],
     ['Persistent', '#ff5a1f', 'Hot most years, holding steady'],
     ['Consecutive', '#ff9500', 'Hot the last few years running'],
-    ['New', '#ffcc00', 'Hot for the first time this year'],
-    ['Sporadic', '#ffe58f', 'On and off, hot this year'],
+    ['New', '#ffcc00', 'Hot for the first time in {last}'],
+    ['Sporadic', '#ffe58f', 'On and off, hot in {last}'],
     ['Diminishing', '#3fa9ff', 'Hot most years, improving'],
     ['Historical', '#8fd0ff', 'Was hot, not anymore']
   ],
@@ -21,10 +21,16 @@ const HEX = {
   ]
 };
 HEX.ped_hotspot = HEX.hotspot;
+HEX.severity = [
+  ['Much more severe', '#ff2d55', 'Crashes here are at least 5 times as likely to be serious'],
+  ['More severe', '#ff7a00', 'Crashes here are more likely than usual to be serious'],
+  ['Less severe', '#3fa9ff', 'Crashes here are less likely than usual to be serious']
+];
 const NOTES = {
   category: 'How each area changed',
   hotspot: 'All crashes',
-  ped_hotspot: 'Crashes involving pedestrians'
+  ped_hotspot: 'Crashes involving pedestrians',
+  severity: 'How often a crash here is serious, compared with all of Toronto'
 };
 const GROUPS = { hex: ['hex', 'hex-line'], heat: ['heat'], pts: ['pts', 'clusters', 'cluster-count'], rlc: ['rlc'], sat: ['satellite'] };
 
@@ -34,6 +40,10 @@ let mode = 'category';
 const hidden = new Set();
 let hexData = null;
 let years = '';
+let lastYear = '';
+let cityShare = null;   // share of all reported crashes in Toronto that are serious
+// legend text can say {last}, which becomes the newest year in the data
+const fill = (s) => String(s).replace('{last}', lastYear || 'the latest year');
 
 const map = new mapboxgl.Map({
   container: 'map',
@@ -100,10 +110,13 @@ function hexFilter() {
 function drawLegend() {
   const n = {};
   for (const f of hexData.features) n[f.properties[mode]] = (n[f.properties[mode]] || 0) + 1;
-  $('hotNote').textContent = `${NOTES[mode]}, ${years}`;
+  const missing = mode === 'severity' && !hexData.features.some((f) => f.properties.severity);
+  $('hotNote').textContent = missing
+    ? 'This view fills in after the next data refresh.'
+    : `${NOTES[mode]}, ${years}`;
   $('legend').innerHTML = HEX[mode].map(([k, col, desc]) =>
     `<button type="button" class="lg${hidden.has(k) ? ' off' : ''}" data-k="${esc(k)}" aria-pressed="${!hidden.has(k)}">` +
-    `<i class="hx" style="background:${col}"></i><span><b>${esc(k)}</b><small>${esc(desc)}</small></span>` +
+    `<i class="hx" style="background:${col}"></i><span><b>${esc(k)}</b><small>${esc(fill(desc))}</small></span>` +
     `<em>${(n[k] || 0).toLocaleString()}</em></button>`
   ).join('');
   if ($('showAll')) $('showAll').hidden = hidden.size === 0;
@@ -129,7 +142,17 @@ function involvedText(p) {
   return who.length ? `Vehicle and ${who.join(' and ')}` : 'Vehicles only';
 }
 function crashType(p) {
-  return ok(p.impact) ? String(p.impact).toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : null;
+  if (!ok(p.impact)) return null;
+  // police codes like "SMV Other" mean single motor vehicle
+  const t = String(p.impact).replace(/^SMV\s*/i, 'Single vehicle, ').toLowerCase();
+  return t.replace(/^\w/, (c) => c.toUpperCase());
+}
+
+// percent change from a to b, e.g. "+9%" or "-12%"
+function pctChange(a, b) {
+  if (!a) return null;
+  const v = Math.round((b / a - 1) * 100);
+  return `${v > 0 ? '+' : ''}${v}%`;
 }
 
 // Google Street View at a point (opens the newest imagery; older years are under "See more dates")
@@ -150,11 +173,12 @@ function fmtDate(iso) {
   return new Date(y, m - 1, d).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
+// the GitHub Action runs at 10:00 UTC on the 3rd of each month
 function nextRefresh() {
   const now = new Date();
-  let d = new Date(now.getFullYear(), now.getMonth(), 3);
-  if (now >= d) d = new Date(now.getFullYear(), now.getMonth() + 1, 3);
-  return d.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+  let d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 3, 10));
+  if (now >= d) d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 3, 10));
+  return d.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
 async function fillDataTab(meta) {
@@ -163,7 +187,8 @@ async function fillDataTab(meta) {
 
   const sources = await fetch('data/sources.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   $('srcRows').innerHTML = sources && sources.length
-    ? sources.map((s) => `<tr><td>${esc(s.name)}</td><td>${fmtDate(s.source_updated)}</td><td>${fmtDate(s.pulled)}</td></tr>`).join('')
+    ? sources.map((s) => `<tr><td>${esc(s.name)}</td><td>${fmtDate(s.source_updated)}</td>` +
+        `<td>${s.pulled ? fmtDate(s.pulled) : 'By hand'}</td></tr>`).join('')
     : `<tr><td colspan="3">Dates appear after the next refresh.</td></tr>`;
 
   if (!REPO || REPO.startsWith('YOUR-')) {
@@ -177,15 +202,30 @@ async function fillDataTab(meta) {
 }
 
 // ---------- build the map ----------
+// no-cache: always check for newer data, so a refresh never shows last month's files
+const getJson = (url) => fetch(url, { cache: 'no-cache' }).then((r) => {
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return r.json();
+});
+
 map.on('load', async () => {
-  const [meta, hexes, rlc, ksiPts] = await Promise.all([
-    fetch('data/meta.json').then((r) => r.json()),
-    fetch('data/hotspots.geojson').then((r) => r.json()),
-    fetch('data/vz_sites.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    fetch('data/ksi_points.geojson').then((r) => r.json())
-  ]);
+  let meta, hexes, rlc, ksiPts;
+  try {
+    [meta, hexes, rlc, ksiPts] = await Promise.all([
+      getJson('data/meta.json'),
+      getJson('data/hotspots.geojson'),
+      getJson('data/vz_sites.geojson').catch(() => null),
+      getJson('data/ksi_points.geojson')
+    ]);
+  } catch (err) {
+    console.error(err);
+    $('lede').textContent = 'The map data didn\'t load. Try refreshing the page.';
+    return;
+  }
   hexData = hexes;
   years = `${meta.first_year}–${meta.last_year}`;
+  lastYear = String(meta.last_year);
+  cityShare = typeof meta.ksi_share_city === 'number' ? meta.ksi_share_city : null;
 
   const hotCount = hexes.features.filter((f) => f.properties.hotspot !== 'Not significant').length;
   $('lede').innerHTML = `<b>${meta.ksi_collisions.toLocaleString()}</b> fatal or serious crashes, ${years}. ` +
@@ -253,8 +293,7 @@ map.on('load', async () => {
     } });
 
   // click a cluster: zoom in, or list the crashes if they're all at the same spot
-  map.on('click', 'clusters', (e) => {
-    const f = e.features[0];
+  const clusterClick = (e, f) => {
     const src = map.getSource('ksi-cl');
     const id = f.properties.cluster_id;
     src.getClusterExpansionZoom(id, (err, zoom) => {
@@ -267,7 +306,7 @@ map.on('load', async () => {
         if (err2) return;
         const rows = leaves.slice(0, 8).map((l) => {
           const p = l.properties;
-          return `${esc(p.year)} · ${p.fatal == 1 ? 'Fatal' : 'Serious injury'} · ${esc(involvedText(p))}`;
+          return `${esc(p.year)}: ${p.fatal == 1 ? 'fatal' : 'serious injury'}, ${esc(involvedText(p)).toLowerCase()}`;
         });
         const first = leaves[0] ? leaves[0].properties : {};
         const where = [first.street1, first.street2].filter(ok).map(esc).join(' &amp; ');
@@ -276,7 +315,7 @@ map.on('load', async () => {
           streetView(...f.geometry.coordinates));
       });
     });
-  });
+  };
 
   if (rlc) {
     $('rlcIcon').src = trafficLightIcon(64).toDataURL();
@@ -291,7 +330,7 @@ map.on('load', async () => {
     const rels = rlc.features.map((f) => f.properties.relative_effect).filter((v) => typeof v === 'number');
     const better = rels.filter((v) => v < 1).length;
     $('rlcStats').innerHTML = `<b>${rlc.features.length}</b> cameras checked. ` +
-      `<b>${better}</b> beat the city, <b>${rels.length - better}</b> didn't` +
+      `<b>${better}</b> did better than the rest of Toronto, <b>${rels.length - better}</b> didn't` +
       (rlc.features.length > rels.length ? `, ${rlc.features.length - rels.length} had too little data.` : '.');
 
     map.addSource('rlc', { type: 'geojson', data: rlc });
@@ -370,27 +409,104 @@ map.on('load', async () => {
   $('year').addEventListener('input', updatePoints);
 
   // ---------- popups ----------
-  map.on('click', 'hex', (e) => {
-    const p = e.features[0].properties;
-    const row = HEX.category.find((r) => r[0] === p.category);
+  const hexPopup = (e, f) => {
+    const p = f.properties;
     const none = Number(p.ksi) === 0
       ? '<br><span class="pop-muted">No serious crashes in this hexagon itself. It counts as a hotspot because the hexagons around it have many.</span>'
       : '';
-    popup(e, `<b>${p.category === 'No pattern' ? 'No trend pattern' : esc(p.category)}</b><br>` +
-      (row ? `<span class="pop-muted">${esc(row[2])}</span><br>` : '') +
-      `${esc(p.ksi)} serious crashes here, ${years}<br>Hotspot in ${esc(p.years_hot)} of those years` + none);
-  });
-  map.on('click', 'pts', (e) => {
-    const p = e.features[0].properties;
+    let head;
+    if (mode === 'severity') {
+      const row = HEX.severity.find((r) => r[0] === p.severity);
+      const pct = (v) => `${(v * 100).toFixed(1)}%`;
+      popup(e, `<b>${esc(p.severity || 'No rating')}</b><br>` +
+        (row ? `<span class="pop-muted">${esc(row[2])}</span><br>` : '') +
+        `${Number(p.ksi).toLocaleString()} of ${Number(p.all_crashes).toLocaleString()} reported crashes here ` +
+        `killed or badly hurt someone (${pct(Number(p.ksi_share))}), ${years}.` +
+        (cityShare !== null ? `<br>Across Toronto it's ${pct(cityShare)}.` : ''));
+      return;
+    }
+    if (mode === 'category') {
+      const row = HEX.category.find((r) => r[0] === p.category);
+      head = `<b>${p.category === 'No pattern' ? 'No trend pattern' : esc(p.category)}</b><br>` +
+        (row ? `<span class="pop-muted">${esc(fill(row[2]))}</span><br>` : '');
+    } else {
+      const row = HEX[mode].find((r) => r[0] === p[mode]);
+      head = `<b>${esc(p[mode])}</b>` + (mode === 'ped_hotspot' ? ' <span class="pop-muted">pedestrians</span>' : '') + '<br>' +
+        (row ? `<span class="pop-muted">${esc(row[2])}</span><br>` : '');
+    }
+    popup(e, head + `${esc(p.ksi)} serious crashes here (all types), ${years}<br>` +
+      `Hotspot in ${esc(p.years_hot)} of those years` + none);
+  };
+
+  const crashPopup = (e, f) => {
+    const p = f.properties;
     const where = [p.street1, p.street2].filter(ok).map(esc).join(' &amp; ');
-    const involved = involvedText(p);
     const type = crashType(p);
-    popup(e, `<b>${where || 'Collision'}</b><br>${esc(p.year)} · ${p.fatal == 1 ? 'Fatal' : 'Serious injury'}<br>` +
-      `Involved: ${esc(involved)}<br>` + (type ? `Crash type: ${esc(type)}<br>` : '') + (ok(p.people) ? `People involved: ${esc(p.people)}<br>` : '') + 
-       (ok(p.road_class) ? `<span class="pop-muted">${esc(p.road_class)}</span>` : '') +
-      streetView(...e.features[0].geometry.coordinates, p.year));
+    popup(e, `<b>${where || 'Collision'}</b><br>${p.fatal == 1 ? 'Fatal crash' : 'Serious injury crash'} in ${esc(p.year)}<br>` +
+      `Involved: ${esc(involvedText(p))}<br>` +
+      (type ? `Crash type: ${esc(type)}<br>` : '') +
+      (ok(p.people) ? `People involved: ${esc(p.people)}<br>` : '') +
+      (ok(p.road_class) ? `<span class="pop-muted">${esc(p.road_class)}</span>` : '') +
+      streetView(...f.geometry.coordinates, p.year));
+  };
+
+  // crash change in words, e.g. "down 25%"; coloured green for fewer crashes, red for more
+  const changeTag = (a, b, colour = true) => {
+    if (!a) return '';
+    const v = Math.round((b / a - 1) * 100);
+    if (v === 0) return '<span class="pop-muted">no change</span>';
+    const cls = !colour ? 'pop-muted' : v < 0 ? 'pop-good' : 'pop-bad';
+    return `<span class="${cls}">${v < 0 ? 'down' : 'up'} ${Math.abs(v)}%</span>`;
+  };
+
+  const cameraPopup = (e, f) => {
+    const p = f.properties;
+    const before = Number(p.before), after = Number(p.after);
+    const cb = Number(p.city_before), ca = Number(p.city_after);
+    const hasCity = ok(p.city_before) && ok(p.city_after) && cb > 0;
+    const rel = typeof p.relative_effect === 'number' ? p.relative_effect : null;
+    const title = ok(p.name) ? esc(p.name) : `Red light camera ${esc(p.site)}`;
+
+    let verdict;
+    if (rel === null) {
+      verdict = '<b>Not enough crashes here to tell</b>';
+    } else {
+      const pct = Math.round(Math.abs(1 - rel) * 100);
+      verdict = rel < 1
+        ? `<span class="pop-good">${pct}% better</span> than the rest of Toronto`
+        : rel > 1
+          ? `<span class="pop-bad">${pct}% worse</span> than the rest of Toronto`
+          : '<b>Same as the rest of Toronto</b>';
+      verdict += '<br><span class="pop-muted">Crashes went up and down across the whole city in these years ' +
+        '(COVID, for one), so this compares the change here with the change everywhere else.</span>';
+    }
+
+    popup(e, `<b>${title}</b><br>` +
+      `<span class="pop-muted">Installed ${fmtDate(p.start)}</span>` +
+      `<div class="pop-sub">Reported crashes at this intersection</div>` +
+      `<div class="pop-grid">` +
+        `<span>2 years before the camera</span><b>${before.toLocaleString()}</b><span></span>` +
+        `<span>2 years after the camera</span><b>${after.toLocaleString()}</b>${changeTag(before, after)}` +
+      `</div>` +
+      `<span class="pop-muted">Every crash police recorded within 50 m (about half a block), minor ones included.</span><br>` +
+      (hasCity ? `<span class="pop-muted">Rest of Toronto, same years: ${changeTag(cb, ca, false).replace(/<[^>]+>/g, '')}</span>` : '') +
+      `<div class="pop-verdict">${verdict}</div>` +
+      (before + after < 20
+        ? '<span class="pop-muted">Few crashes here, so a handful either way swings this a lot.</span>'
+        : '') +
+      streetView(...f.geometry.coordinates));
+  };
+
+  // one click handler, so a click shows one popup: the top-most thing under the cursor
+  map.on('click', (e) => {
+    for (const [layer, show] of [['rlc', cameraPopup], ['clusters', clusterClick], ['pts', crashPopup], ['hex', hexPopup]]) {
+      if (!map.getLayer(layer)) continue;
+      const f = map.queryRenderedFeatures(e.point, { layers: [layer] })[0];
+      if (f) { show(e, f); return; }
+    }
   });
   for (const id of ['hex', 'pts', 'rlc', 'clusters']) {
+    if (!map.getLayer(id)) continue;
     map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
   }
@@ -412,4 +528,4 @@ $('layersBtn').addEventListener('click', () => {
 if (window.matchMedia('(max-width: 640px)').matches) {
   $('layers').classList.add('closed');
   $('layersBtn').setAttribute('aria-expanded', 'false');
-}
+}

@@ -4,13 +4,14 @@ from pathlib import Path
 import pandas as pd
 import geopandas as gpd
 import h3
+import shapely
 from shapely.geometry import Polygon
 
 RAW, PROC = Path("data/raw"), Path("data/processed")
 PROC.mkdir(parents=True, exist_ok=True)
 CRS_M = 2952                       # NAD83(CSRS) / MTM zone 10, metres
 FIRST_YEAR = 2015                  # reporting rules changed in 2014
-LAST_YEAR = date.today().year - 1  # last complete year
+LAST_YEAR = date.today().year - 1  # newest year that could be complete; trimmed further by last_full_year()
 H3_RES = 9                         # ~0.1 km2 hexagons; 8 = ~0.7 km2
 SNAP_M = 30
 # Road types to keep from the centreline (check the printed list and edit)
@@ -27,6 +28,15 @@ def to_date(s):
 
 def yes(s):
     return s.fillna("").astype(str).str.strip().str.lower().eq("yes")
+
+
+def last_full_year(dates, latest=LAST_YEAR):
+    """Newest year (up to `latest`) that has records in December, so a year police
+    have only partly published isn't treated as complete."""
+    d = dates.dropna()
+    dec_years = set(d[d.dt.month == 12].dt.year.astype(int))
+    full = [y for y in dec_years if y <= latest]
+    return max(full) if full else latest
 
 
 def in_toronto(gdf):
@@ -50,9 +60,10 @@ def clean_ksi():
         people=("date", "size"), geometry=("geometry", "first")).reset_index()
     out = gpd.GeoDataFrame(agg, geometry="geometry", crs=k.crs)
     out["year"] = out["date"].dt.year
-    out = out[out["year"].between(FIRST_YEAR, LAST_YEAR)]
+    last = last_full_year(out["date"])
+    out = out[out["year"].between(FIRST_YEAR, last)]
     out = in_toronto(out)
-    print(f"KSI: {len(k):,} people rows -> {len(out):,} collisions ({FIRST_YEAR}-{LAST_YEAR})")
+    print(f"KSI: {len(k):,} people rows -> {len(out):,} collisions ({FIRST_YEAR}-{last})")
     return out
 
 
@@ -60,14 +71,15 @@ def clean_collisions():
     c = gpd.read_file(RAW / "collisions.gpkg")
     c["date"] = to_date(c["OCC_DATE"])
     c["year"] = c["date"].dt.year
-    c = c[c["year"].between(FIRST_YEAR, LAST_YEAR)]
+    last = last_full_year(c["date"])
+    c = c[c["year"].between(FIRST_YEAR, last)]
     c = in_toronto(c)
     c["injury"] = yes(c["INJURY_COLLISIONS"]) | (c["FATALITIES"].fillna(0) > 0)
-    print(f"All collisions: {len(c):,}")
+    print(f"All collisions: {len(c):,} ({FIRST_YEAR}-{last})")
     return c[["EVENT_UNIQUE_ID", "date", "year", "injury", "geometry"]]
 
 
-def snap_to_roads(pts):
+def load_roads():
     roads = gpd.read_file(RAW / "centreline.geojson").to_crs(CRS_M)
     if "FEATURE_CODE_DESC" in roads.columns:
         print("Road types in the centreline:", sorted(roads["FEATURE_CODE_DESC"].dropna().unique()))
@@ -76,12 +88,26 @@ def snap_to_roads(pts):
             print("WARNING: no roads matched ROAD_TYPES - using all lines. Edit ROAD_TYPES.")
         else:
             roads = kept
+    return roads
+
+
+def snap_to_roads(pts, roads):
     id_col = "CENTRELINE_ID" if "CENTRELINE_ID" in roads.columns else roads.columns[0]
     p = pts.to_crs(CRS_M)
     s = gpd.sjoin_nearest(p, roads[[id_col, "geometry"]], how="left",
                           max_distance=SNAP_M, distance_col="snap_m")
-    s = s[~s.index.duplicated()].drop(columns="index_right").rename(columns={id_col: "segment_id"})
-    print(f"  {s['segment_id'].isna().sum():,} crashes had no road within {SNAP_M} m")
+    s = s[~s.index.duplicated()]
+    # move each matched crash onto the nearest point of its road; crashes with no road
+    # within SNAP_M stay where police put them
+    hit = s["index_right"].notna().to_numpy()
+    lines = roads.geometry.loc[s.loc[hit, "index_right"].astype(int)].to_numpy()
+    pts_hit = s.geometry.to_numpy()[hit]
+    moved = shapely.line_interpolate_point(lines, shapely.line_locate_point(lines, pts_hit))
+    geom = s.geometry.to_numpy().copy()
+    geom[hit] = moved
+    s = s.set_geometry(gpd.GeoSeries(geom, index=s.index, crs=s.crs))
+    s = s.drop(columns="index_right").rename(columns={id_col: "segment_id"})
+    print(f"  snapped {hit.sum():,} crashes to a road; {(~hit).sum():,} had no road within {SNAP_M} m and stay put")
     return s.to_crs(4326)
 
 
@@ -98,8 +124,10 @@ def build_hexes(extra_ids):
 
 
 def main():
-    ksi = add_hex(snap_to_roads(clean_ksi()))
-    col = add_hex(clean_collisions())
+    roads = load_roads()
+    ksi = add_hex(snap_to_roads(clean_ksi(), roads))
+    # all collisions are snapped the same way, so the severity map compares like with like
+    col = add_hex(snap_to_roads(clean_collisions(), roads))
     hexes = build_hexes(ksi["hex_id"])
     ksi.to_file(PROC / "ksi.gpkg")
     col.to_file(PROC / "collisions.gpkg")
@@ -110,4 +138,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()

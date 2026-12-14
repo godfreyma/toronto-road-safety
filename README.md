@@ -16,9 +16,10 @@ A map of where fatal and serious-injury crashes cluster in Toronto, and whether 
 
 ## Using the map
 
-- **Hotspots tab:** switch between the trend view, all years combined, and pedestrians only. Click a legend row to hide that category.
+- **Hotspots tab:** switch between the trend view, all years combined, pedestrians only, and severity (how likely a crash is to be serious compared with the rest of Toronto). Click a legend row to hide that category.
 - **Crashes tab:** filter crash dots by year and by who was involved. Zoom in to see individual crashes, and click one for details.
 - **Cameras tab:** what the red light camera comparison found. Turn on the cameras in the Layers box to see each one, coloured by whether it did better or worse than the city.
+- **Guide tab:** a short explanation of what each layer and view shows.
 - **Data tab:** when the data was last refreshed and where it comes from.
 - **Layers box (top right):** turn each layer on or off.
 

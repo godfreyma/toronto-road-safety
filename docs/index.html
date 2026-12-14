@@ -25,6 +25,7 @@
       <button type="button" role="tab" data-tab="hot" aria-selected="true">Hotspots</button>
       <button type="button" role="tab" data-tab="crash" aria-selected="false">Crashes</button>
       <button type="button" role="tab" data-tab="rlc" aria-selected="false" id="rlcTab">Cameras</button>
+      <button type="button" role="tab" data-tab="guide" aria-selected="false">Guide</button>
       <button type="button" role="tab" data-tab="about" aria-selected="false">Data</button>
     </nav>
 
@@ -34,6 +35,7 @@
           <label><input type="radio" name="mode" value="category" checked> Trend</label>
           <label><input type="radio" name="mode" value="hotspot"> All years</label>
           <label><input type="radio" name="mode" value="ped_hotspot"> Pedestrians</label>
+          <label><input type="radio" name="mode" value="severity"> Severity</label>
         </div>
         <p class="note" id="hotNote"></p>
         <p class="note">Click a category to show only that one. <b>Shift+click</b> (or Ctrl+click, Cmd+click on Mac) to add or remove more. Click it again to show all.</p>
@@ -66,18 +68,45 @@
         <p id="rlcStats" class="stat"></p>
         <h2>Findings</h2>
         <ul class="findings">
-          <li>Overall: about 7% better than the city.</li>
+          <li>Overall: crashes near cameras did about 7% better than the rest of Toronto.</li>
           <li>Cameras from 2017 (before COVID): about 10% better. This is the most reliable result.</li>
           <li>Cameras from 2021 to 2023: no clear effect. Pandemic traffic skews these.</li>
         </ul>
         <h2>Icons</h2>
         <div class="iconkey">
-          <span><img id="keyGood" alt="">Better than the city</span>
-          <span><img id="keyBad" alt="">Worse than the city</span>
+          <span><img id="keyGood" alt="">Did better than the rest of Toronto</span>
+          <span><img id="keyBad" alt="">Did worse than the rest of Toronto</span>
           <span><img id="keyNa" alt="">Not enough crashes to tell</span>
         </div>
-        <p class="note">Method: all crashes within 50 m, 2 years before and after each camera started, compared with the city over the same years. Treat it as a pattern. Cameras often go where crashes just spiked, so some drop was likely anyway.</p>
+        <p class="note">Method: all crashes within 50 m, 2 years before and after each camera started, compared with the rest of Toronto over the same years. Crashes rise and fall citywide (COVID, for one), so a camera only counts as helping if its corner beat that. Treat it as a pattern. Cameras often go where crashes just spiked, so some drop was likely anyway.</p>
         <button type="button" id="rlcOn" class="textbtn">Show cameras</button>
+      </section>
+
+      <section data-pane="guide" hidden>
+        <p>What each part of the map shows, in short.</p>
+
+        <h2>Hotspots</h2>
+        <p>Hexagons mark areas where serious crashes bunch up more than you'd expect by chance. Each one is about 0.1 km², a couple of blocks. A coloured hexagon is the centre of a cluster, so it can have no crashes of its own.</p>
+        <dl class="guide">
+          <dt>Trend</dt><dd>Whether each hotspot is new, sticking around or fading over the years.</dd>
+          <dt>All years</dt><dd>Every year counted together. The most reliable view.</dd>
+          <dt>Pedestrians</dt><dd>Only crashes where someone walking was hit.</dd>
+          <dt>Severity</dt><dd>How likely a crash here is to kill or badly hurt someone, compared with the rest of Toronto. Busy spots full of fender benders show up low. Fast, wide roads tend to show up high.</dd>
+        </dl>
+
+        <h2>Crash density</h2>
+        <p>A glow where serious crashes are most common. Best for the big picture when you're zoomed out.</p>
+
+        <h2>Crashes</h2>
+        <p>Every serious crash as a dot. White means someone died. A number means several crashes close together, so click it to zoom in. Click a dot to see what happened and open Street View.</p>
+
+        <h2>Red light cameras</h2>
+        <p>Each camera, marked by whether crashes nearby did better or worse than the rest of Toronto after it went in.</p>
+
+        <h2>Satellite imagery</h2>
+        <p>Aerial photos, to see lanes, crosswalks and how an intersection is laid out.</p>
+
+        <p class="note">These are crash counts, not rates. There's no traffic data here, so busy roads show up more partly because more people use them. The Severity view is the one that gets around this.</p>
       </section>
 
       <section data-pane="about" hidden>
@@ -131,4 +160,4 @@
 
   <script src="app.js"></script>
 </body>
-</html>
+</html>
