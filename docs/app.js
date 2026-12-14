@@ -106,7 +106,7 @@ function drawLegend() {
     `<i class="hx" style="background:${col}"></i><span><b>${esc(k)}</b><small>${esc(desc)}</small></span>` +
     `<em>${(n[k] || 0).toLocaleString()}</em></button>`
   ).join('');
-  $('showAll').hidden = hidden.size === 0;
+  if ($('showAll')) $('showAll').hidden = hidden.size === 0;
 }
 
 function applyHex() {
@@ -339,7 +339,7 @@ map.on('load', async () => {
     }
     applyHex();
   });
-  $('showAll').addEventListener('click', () => { hidden.clear(); applyHex(); });
+  if ($('showAll')) $('showAll').addEventListener('click', () => { hidden.clear(); applyHex(); });
 
   const updatePoints = () => {
     const y0 = +$('year').value, u = $('user').value;
