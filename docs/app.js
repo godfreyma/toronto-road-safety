@@ -106,6 +106,7 @@ function drawLegend() {
     `<i class="hx" style="background:${col}"></i><span><b>${esc(k)}</b><small>${esc(desc)}</small></span>` +
     `<em>${(n[k] || 0).toLocaleString()}</em></button>`
   ).join('');
+  $('showAll').hidden = hidden.size === 0;
 }
 
 function applyHex() {
@@ -320,13 +321,25 @@ map.on('load', async () => {
     applyHex();
   }));
 
+  // click = show only this category; shift/ctrl/cmd + click = add or remove it
   $('legend').addEventListener('click', (e) => {
     const row = e.target.closest('.lg');
     if (!row) return;
     const k = row.dataset.k;
-    if (hidden.has(k)) hidden.delete(k); else hidden.add(k);
+    const all = HEX[mode].map((r) => r[0]);
+    const shown = all.filter((x) => !hidden.has(x));
+    if (e.shiftKey || e.ctrlKey || e.metaKey) {
+      if (hidden.has(k)) hidden.delete(k);
+      else if (shown.length > 1) hidden.add(k);   // always keep at least one showing
+    } else if (shown.length === 1 && shown[0] === k) {
+      hidden.clear();                              // clicking the only one again shows everything
+    } else {
+      hidden.clear();
+      all.forEach((x) => { if (x !== k) hidden.add(x); });
+    }
     applyHex();
   });
+  $('showAll').addEventListener('click', () => { hidden.clear(); applyHex(); });
 
   const updatePoints = () => {
     const y0 = +$('year').value, u = $('user').value;
