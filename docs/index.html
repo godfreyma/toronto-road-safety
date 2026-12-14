@@ -19,6 +19,13 @@
       <h1>Toronto serious crash hotspots</h1>
       <p id="lede">Loading…</p>
       <button type="button" id="collapse" aria-expanded="true">Hide</button>
+      <div class="search">
+        <label for="q" class="sr">Search an address or intersection</label>
+        <input id="q" type="search" placeholder="Search an address or intersection" autocomplete="off" disabled
+          role="combobox" aria-expanded="false" aria-controls="qList">
+        <ul id="qList" role="listbox" hidden></ul>
+      </div>
+      <div id="spot" hidden></div>
     </header>
 
     <nav class="tabs" role="tablist">
@@ -84,6 +91,9 @@
 
       <section data-pane="guide" hidden>
         <p>What each part of the map shows, in short.</p>
+
+        <h2>Search</h2>
+        <p>Type an address or two streets, like "Yonge and Eglinton". The map flies there and sums up the serious crashes within 250 m, about 2 blocks, plus any hotspot or red light camera nearby.</p>
 
         <h2>Hotspots</h2>
         <p>Hexagons mark areas where serious crashes bunch up more than you'd expect by chance. Each one is about 0.1 km², a couple of blocks. A coloured hexagon is the centre of a cluster, so it can have no crashes of its own.</p>

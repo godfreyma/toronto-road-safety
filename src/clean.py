@@ -111,6 +111,43 @@ def snap_to_roads(pts, roads):
     return s.to_crs(4326)
 
 
+def build_intersections(roads, out_path=Path("docs/data/intersections.json")):
+    """Every place two named streets meet, for the map's search box (Mapbox's search
+    can't find intersections in Toronto). Uses the centreline's own intersection IDs."""
+    import json
+    r = roads.to_crs(4326)
+    r = r[r["LINEAR_NAME"].notna() & (r["LINEAR_NAME"].astype(str) != "None")]
+    ends = []
+    for name, base, kind, node_a, node_b, geom in zip(
+            r["LINEAR_NAME_FULL"], r["LINEAR_NAME"], r["FEATURE_CODE_DESC"],
+            r["FROM_INTERSECTION_ID"], r["TO_INTERSECTION_ID"], r.geometry):
+        if geom is None or geom.is_empty:
+            continue
+        lines = list(geom.geoms) if geom.geom_type == "MultiLineString" else [geom]
+        ends.append((node_a, name, base, kind, lines[0].coords[0]))
+        ends.append((node_b, name, base, kind, lines[-1].coords[-1]))
+    nodes = {}
+    for node, name, base, kind, xy in ends:
+        n = nodes.setdefault(node, {"xy": xy, "streets": {}})
+        n["streets"].setdefault(str(base).lower(), (name, kind))
+    major = {"Expressway", "Major Arterial", "Minor Arterial", "Collector"}
+    seen, rows = set(), []
+    for n in nodes.values():
+        st = sorted(n["streets"].items())
+        for i in range(len(st)):
+            for j in range(i + 1, len(st)):
+                (ka, (na, ta)), (kb, (nb, tb)) = st[i], st[j]
+                lng, lat = round(n["xy"][0], 5), round(n["xy"][1], 5)
+                key = (ka, kb, round(lng, 2), round(lat, 2))   # one entry per pair per ~1 km
+                if key in seen:
+                    continue
+                seen.add(key)
+                rank = (ta in major) + (tb in major)   # 2 = two big roads, listed first
+                rows.append([f"{na} & {nb}", ka, kb, lng, lat, rank])
+    out_path.write_text(json.dumps(rows, separators=(",", ":")))
+    print(f"Wrote {len(rows):,} intersections to {out_path}")
+
+
 def add_hex(gdf):
     gdf["hex_id"] = [h3.latlng_to_cell(pt.y, pt.x, H3_RES) for pt in gdf.geometry]
     return gdf
@@ -125,6 +162,7 @@ def build_hexes(extra_ids):
 
 def main():
     roads = load_roads()
+    build_intersections(roads)
     ksi = add_hex(snap_to_roads(clean_ksi(), roads))
     # all collisions are snapped the same way, so the severity map compares like with like
     col = add_hex(snap_to_roads(clean_collisions(), roads))

@@ -29,7 +29,30 @@ button, select, input { font: inherit; }
   cursor: pointer; padding: 4px; text-decoration: underline; text-underline-offset: 3px;
 }
 #collapse:hover { color: var(--text); }
-#panel.collapsed .tabs, #panel.collapsed .pbody { display: none; }
+#panel.collapsed .tabs, #panel.collapsed .pbody, #panel.collapsed .search, #panel.collapsed #spot { display: none; }
+
+/* search */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.search { position: relative; margin-top: 12px; }
+#q {
+  width: 100%; box-sizing: border-box; padding: 7px 9px; background: var(--raise); color: var(--text);
+  border: 1px solid var(--line); border-radius: var(--radius);
+}
+#q:focus { outline: none; border-color: var(--accent); }
+#q::placeholder { color: var(--muted); }
+#qList {
+  position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 0; list-style: none;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
+}
+#qList li { padding: 6px 9px; cursor: pointer; }
+#qList li.hint { color: var(--muted); font-size: 12px; cursor: default; background: none; }
+#qList li small { display: block; color: var(--muted); font-size: 12px; }
+#qList li[aria-selected="true"], #qList li:hover { background: var(--raise); }
+#spot { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; position: relative; }
+#spot h3 { font-size: 13px; font-weight: 600; margin: 0 48px 2px 0; }
+#spot p { margin: 4px 0; }
+#spot .clear { position: absolute; top: 8px; right: 0; background: none; border: 0; color: var(--muted);
+  cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 2px; }
 
 .tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 8px; }
 .tabs button {

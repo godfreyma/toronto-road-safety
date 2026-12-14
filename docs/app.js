@@ -350,6 +350,7 @@ map.on('load', async () => {
 
   drawLegend();
   fillDataTab(meta);
+  setupSearch(ksiPts, rlc);
 
   // ---------- controls ----------
   const rlcBox = document.querySelector('[data-layer="rlc"]');
@@ -511,6 +512,202 @@ map.on('load', async () => {
     map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
   }
 });
+
+// ---------- search an address or intersection ----------
+const TORONTO_BBOX = '-79.64,43.58,-79.11,43.86';
+const NEAR_M = 250;   // the summary counts everything within this distance
+
+function metres(a, b) {   // distance between two [lng, lat] points
+  const r = Math.PI / 180, dLat = (b[1] - a[1]) * r, dLng = (b[0] - a[0]) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+function inPolygon(pt, ring) {   // is [lng, lat] inside a polygon's outer ring
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function circle(center, radius, steps = 64) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    const dLat = (radius * Math.cos(a)) / 111320;
+    const dLng = (radius * Math.sin(a)) / (111320 * Math.cos(center[1] * Math.PI / 180));
+    pts.push([center[0] + dLng, center[1] + dLat]);
+  }
+  return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] } };
+}
+
+// Mapbox only understands "&" between two streets in Canada, so "Yonge and Bloor" becomes "Yonge & Bloor"
+const cleanQuery = (q) => q.trim().replace(/\s*\/\s*|\s+(and|at)\s+/i, ' & ');
+
+async function geocode(q) {
+  const params = new URLSearchParams({
+    q: cleanQuery(q), access_token: mapboxgl.accessToken, country: 'ca', bbox: TORONTO_BBOX,
+    proximity: '-79.38,43.70', types: 'address,street,neighborhood,postcode', language: 'en', limit: '5'
+  });
+  const r = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`);
+  if (!r.ok) throw new Error(`search: ${r.status}`);
+  return (await r.json()).features || [];
+}
+
+// Mapbox can't find intersections in Toronto, so two-street searches use our own list,
+// built from the City's road centreline by the pipeline (docs/data/intersections.json)
+const ROAD_WORDS = /\b(street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|crescent|cres|court|crt|lane|ln|parkway|pkwy|way|trail|trl|east|west|north|south|e|w|n|s)\b/g;
+const norm = (t) => String(t).toLowerCase().replace(/[.']/g, '').replace(ROAD_WORDS, ' ').replace(/\s+/g, ' ').trim();
+let crossings = null;
+const loadCrossings = () => {
+  crossings = crossings || getJson('data/intersections.json')
+    .then((rows) => rows.map(([name, a, b, lng, lat, rank]) => ({ name, a: norm(a), b: norm(b), lng, lat, rank })))
+    .catch(() => []);
+  return crossings;
+};
+
+async function findCrossing(q) {
+  const [p1, p2] = cleanQuery(q).split('&').map(norm);
+  if (!p1 || !p2) return [];
+  const list = await loadCrossings();
+  const hits = [];
+  for (const x of list) {
+    const fwd = x.a.startsWith(p1) && x.b.startsWith(p2), back = x.a.startsWith(p2) && x.b.startsWith(p1);
+    if (!fwd && !back) continue;
+    const exact = (x.a === p1 && x.b === p2) || (x.a === p2 && x.b === p1);
+    hits.push({ score: (exact ? 10 : 0) + x.rank, x });
+  }
+  hits.sort((m, n) => n.score - m.score);
+  return hits.slice(0, 5).map(({ x }) => ({
+    properties: { name: x.name, place_formatted: 'Intersection, Toronto', coordinates: { longitude: x.lng, latitude: x.lat } }
+  }));
+}
+
+function setupSearch(ksiPts, rlc) {
+  const input = $('q'), list = $('qList');
+  let results = [], active = -1, timer = null, marker = null;
+  input.disabled = false;
+  input.addEventListener('focus', loadCrossings, { once: true });   // fetch the list before it's needed
+
+  map.addSource('spot', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'spot-line', type: 'line', source: 'spot',
+    paint: { 'line-color': '#ffffff', 'line-width': 1.5, 'line-dasharray': [2, 2], 'line-opacity': 0.8 } });
+
+  const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
+  let noCross = false;   // two streets were typed but we couldn't find where they meet
+  const draw = () => {
+    list.innerHTML = (noCross ? '<li class="hint" role="presentation">Couldn\'t find where those streets meet. Showing each street instead.</li>' : '') +
+      results.map((f, i) => {
+      const p = f.properties;
+      return `<li role="option" data-i="${i}" aria-selected="${i === active}">${esc(p.name)}` +
+        (p.place_formatted ? `<small>${esc(p.place_formatted)}</small>` : '') + '</li>';
+    }).join('');
+    list.hidden = results.length === 0;
+    input.setAttribute('aria-expanded', String(!list.hidden));
+  };
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value;
+    if (q.trim().length < 3) { results = []; close(); return; }
+    timer = setTimeout(async () => {   // wait for a pause in typing, so each word isn't a separate search
+      noCross = false;
+      try {
+        if (cleanQuery(q).includes('&')) {
+          results = await findCrossing(q);
+          if (!results.length) { results = await geocode(q.replace(/&|\band\b|\bat\b|\//gi, ' ')); noCross = results.length > 0; }
+        } else {
+          results = await geocode(q);
+        }
+      } catch (err) { console.error(err); results = []; }
+      active = -1;
+      draw();
+    }, 300);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (list.hidden) return;
+    if (e.key === 'ArrowDown') { active = Math.min(active + 1, results.length - 1); draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { active = Math.max(active - 1, 0); draw(); e.preventDefault(); }
+    else if (e.key === 'Enter') { if (results.length) pick(results[Math.max(active, 0)]); e.preventDefault(); }
+    else if (e.key === 'Escape') close();
+  });
+  list.addEventListener('mousedown', (e) => {   // mousedown, so it fires before the input loses focus
+    const li = e.target.closest('li[data-i]');
+    if (li) { e.preventDefault(); pick(results[+li.dataset.i]); }
+  });
+  input.addEventListener('blur', close);
+
+  function pick(f) {
+    close();
+    const p = f.properties;
+    const at = [p.coordinates.longitude, p.coordinates.latitude];
+    input.value = p.name;
+    if (marker) marker.remove();
+    marker = new mapboxgl.Marker({ color: '#ff5a1f' }).setLngLat(at).addTo(map);
+    map.getSource('spot').setData(circle(at, NEAR_M));
+    map.flyTo({ center: at, zoom: 15.5 });
+    $('spot').innerHTML = summary(p.name, at);
+    $('spot').hidden = false;
+    $('spotClear').addEventListener('click', () => {
+      if (marker) marker.remove();
+      marker = null;
+      map.getSource('spot').setData({ type: 'FeatureCollection', features: [] });
+      $('spot').hidden = true;
+      input.value = '';
+    });
+  }
+
+  function summary(name, at) {
+    const near = ksiPts.features.filter((f) => metres(at, f.geometry.coordinates) <= NEAR_M).map((f) => f.properties);
+    const fatal = near.filter((p) => p.fatal == 1).length;
+    const walking = near.filter((p) => p.ped == 1).length;
+    const biking = near.filter((p) => p.cyc == 1).length;
+    const hex = hexData.features.find((f) => inPolygon(at, f.geometry.coordinates[0]));
+    const h = hex ? hex.properties : {};
+
+    let out = `<button type="button" class="clear" id="spotClear">Clear</button><h3>${esc(name)}</h3>` +
+      `<span class="pop-muted">Within ${NEAR_M} m, about 2 blocks, ${years}</span>`;
+    if (near.length === 0) {
+      out += '<p>No serious crashes recorded.</p>';
+    } else {
+      const who = [walking && `${walking} hit someone walking`, biking && `${biking} hit someone on a bike`].filter(Boolean);
+      out += `<p><b>${near.length}</b> serious ${near.length === 1 ? 'crash' : 'crashes'}` +
+        (fatal ? `, <b>${fatal}</b> of them fatal` : '') + '.' +
+        (who.length ? ` ${who.join(', ')}.` : '') + '</p>';
+    }
+    out += `<p>${h.hotspot && h.hotspot !== 'Not significant'
+      ? `In a hotspot: ${esc(HEX.hotspot.find((r) => r[0] === h.hotspot)[2].toLowerCase())}.`
+      : 'Not in a hotspot.'}`;
+    if (h.category && !['No pattern', 'Sporadic'].includes(h.category)) {
+      const row = HEX.category.find((r) => r[0] === h.category);
+      if (row) out += ` Trend: ${esc(h.category.toLowerCase())}, ${esc(fill(row[2]).toLowerCase())}.`;
+    }
+    out += '</p>';
+    if (['Much more severe', 'More severe', 'Less severe'].includes(h.severity)) {
+      const row = HEX.severity.find((r) => r[0] === h.severity);
+      out += `<p>${esc(row[2])}.</p>`;
+    }
+    if (rlc) {
+      let best = null;
+      for (const f of rlc.features) {
+        const d = metres(at, f.geometry.coordinates);
+        if (d <= NEAR_M && (!best || d < best.d)) best = { d, p: f.properties };
+      }
+      if (best) {
+        const rel = typeof best.p.relative_effect === 'number' ? best.p.relative_effect : null;
+        const pct = rel === null ? 0 : Math.round(Math.abs(1 - rel) * 100);
+        const result = rel === null ? 'not enough crashes to tell if it helped'
+          : rel < 1 ? `<span class="pop-good">${pct}% better</span> than the rest of Toronto`
+          : rel > 1 ? `<span class="pop-bad">${pct}% worse</span> than the rest of Toronto`
+          : 'same as the rest of Toronto';
+        out += `<p>Red light camera ${Math.round(best.d)} m away, installed ${fmtDate(best.p.start)}: ${result}.</p>`;
+      }
+    }
+    return out;
+  }
+}
 
 // ---------- panel UI (works before the map finishes loading) ----------
 document.querySelectorAll('.tabs button').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
