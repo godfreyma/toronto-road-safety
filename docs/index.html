@@ -35,9 +35,10 @@
           <label><input type="radio" name="mode" value="hotspot"> All years</label>
           <label><input type="radio" name="mode" value="ped_hotspot"> Pedestrians</label>
         </div>
-        <p class="note" id="hotNote"></p>
+        <p class="note" id="hotNote"></p> 
+        <p class="note">Click a category to show only that one. <b>Shift+click</b> (or Ctrl+click, Cmd+click on Mac) to add or remove more. Click it again to show all.</p>
         <div id="legend"></div>
-        <p class="note">Click a row to hide it. Each coloured hexagon marks the centre of an area with lots of serious crashes nearby, so check the crash dots around it.</p>
+        <button type="button" id="showAll" class="textbtn small" hidden>Show all</button>
       </section>
 
       <section data-pane="crash" hidden>
