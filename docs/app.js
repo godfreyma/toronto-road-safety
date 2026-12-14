@@ -51,7 +51,7 @@ function trafficLightIcon(size, badge) {
   const g = c.getContext('2d');
   const w = size * 0.42, h = size * 0.84, x = size * 0.18, y = (size - h) / 2;
   g.beginPath();
-  g.roundRect(x, y, w, h, w * 0.3);
+  if (g.roundRect) g.roundRect(x, y, w, h, w * 0.3); else g.rect(x, y, w, h);
   g.fillStyle = '#111316';
   g.fill();
   g.lineWidth = size * 0.06;
