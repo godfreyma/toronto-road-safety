@@ -25,7 +25,7 @@ def main():
     sites = gpd.read_file(SITES_FILE).to_crs(CRS_M)
     sites["start"] = to_date(sites[DATE_COL])
     sites = sites.dropna(subset=["start"]).drop_duplicates(subset=ID_COL)
-    col = gpd.read_file(PROC / "collisions.gpkg").to_crs(CRS_M)
+    col = gpd.read_file(PROC / "collisions.gpkg", columns=["date"]).to_crs(CRS_M)
     col["date"] = to_date(col["date"])
     win = pd.DateOffset(years=YEARS)
     ok = (sites["start"] - win >= col["date"].min()) & (sites["start"] + win <= col["date"].max())

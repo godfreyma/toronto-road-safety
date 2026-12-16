@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import geopandas as gpd
 import pymannkendall as mk
-from scipy.stats import binomtest
+from scipy.stats import binom
 from libpysal.weights import KNN
 from esda import fdr
 from esda.getisord import G_Local
@@ -80,11 +80,10 @@ def severity(hexes, col, first, last):
     n = hexes["hex_id"].map(c.groupby("hex_id").size()).fillna(0).astype(int).to_numpy()
     k = np.minimum(hexes["ksi"].to_numpy(), n)   # the two datasets geocode a little differently
     city = k.sum() / n.sum()
-    p_hi, p_lo = np.ones(len(n)), np.ones(len(n))
-    for i in np.flatnonzero(n >= MIN_ALL):
-        p_hi[i] = binomtest(int(k[i]), int(n[i]), city, alternative="greater").pvalue
-        p_lo[i] = binomtest(int(k[i]), int(n[i]), city, alternative="less").pvalue
     tested = n >= MIN_ALL
+    # same p-values as scipy's binomtest "greater" / "less", for every hexagon at once
+    p_hi = np.where(tested, binom.sf(k - 1, n, city), 1.0)
+    p_lo = np.where(tested, binom.cdf(k, n, city), 1.0)
     hi_cut = cutoff(p_hi[tested], 0.05) if tested.any() else 0.05
     lo_cut = cutoff(p_lo[tested], 0.05) if tested.any() else 0.05
     share = np.where(n > 0, k / np.maximum(n, 1), 0)
@@ -148,7 +147,7 @@ def main():
 
     # 4. Severity: how often a crash here is serious, compared with the whole city
     last = int(ksi["year"].max())
-    col = gpd.read_file(PROC / "collisions.gpkg")
+    col = gpd.read_file(PROC / "collisions.gpkg", columns=["year", "hex_id"], ignore_geometry=True)
     hexes["all_crashes"], hexes["ksi_share"], hexes["severity"], city_share = severity(hexes, col, first, last)
     print(hexes["severity"].value_counts().to_string())
 
@@ -176,4 +175,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()

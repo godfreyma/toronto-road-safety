@@ -173,7 +173,8 @@ def main():
     print(f"Hexagons covering Toronto: {len(hexes):,}")
     print("KSI collisions per year:")
     print(ksi.groupby("year").size().to_string())
+    return len(ksi), len(col)
 
 
 if __name__ == "__main__":
-    main()
+    main()
