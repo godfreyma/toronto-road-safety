@@ -1,7 +1,6 @@
 """Run the whole pipeline in order. Stops if the new data looks wrong."""
 import json
 from pathlib import Path
-import geopandas as gpd
 import fetch, clean, hotspots, before_after
 
 
@@ -23,9 +22,7 @@ def check(name, new, prev):
 def main():
     prev_ksi, prev_all = previous("ksi_collisions"), previous("all_collisions")
     fetch.main(sources=False)
-    clean.main()
-    n_ksi = len(gpd.read_file("data/processed/ksi.gpkg"))
-    n_all = len(gpd.read_file("data/processed/collisions.gpkg"))
+    n_ksi, n_all = clean.main()
     check("KSI collisions", n_ksi, prev_ksi)
     check("collisions (all)", n_all, prev_all)
     # checks passed: now it's safe to change the files the map reads

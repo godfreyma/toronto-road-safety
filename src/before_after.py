@@ -13,6 +13,7 @@ NAME_COLS = ["NAME", "INTERSECTION", "LOCATION", "LOCATION_NAME"]
 CRS_M = 2952
 BUFFER_M = 50     # one intersection; a bigger circle pulls in nearby blocks
 YEARS = 2
+MIN_CRASHES = 10  # a camera needs this many crashes before + after to get a better/worse rating
 
 
 def to_date(s):
@@ -51,7 +52,7 @@ def main():
         after = int(((h > s["start"]) & (h <= a1)).sum())
         cb = int(((city >= b0) & (city < s["start"])).sum())
         ca = int(((city > s["start"]) & (city <= a1)).sum())
-        rel = (after / before) / (ca / cb) if before and cb and ca else None
+        rel = (after / before) / (ca / cb) if before and cb and ca and before + after >= MIN_CRASHES else None
         rows.append({"site": s[ID_COL],
                      "name": str(s[name_col]).strip().title().replace(" And ", " & ") if name_col and pd.notna(s[name_col]) else None,
                      "start": s["start"].date(), "before": before,
