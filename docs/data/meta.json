@@ -1,16 +1,22 @@
 {
-  "updated": "2026-12-14",
+  "updated": "2026-12-17",
   "first_year": 2015,
   "last_year": 2023,
   "ksi_collisions": 2835,
-  "period_years": 1,
+  "period_years": 2,
+  "trend_first_year": 2016,
+  "trend_steps": 4,
+  "last_step": "2022\u20132023",
   "ksi_share_city": 0.0055,
   "categories": {
-    "No pattern": 5297,
-    "Sporadic": 319,
-    "New": 128,
-    "Consecutive": 26,
-    "Persistent": 8,
-    "Historical": 1
-  }
+    "No pattern": 5579,
+    "Quieter lately": 71,
+    "Sporadic": 58,
+    "Persistent": 38,
+    "Consecutive": 15,
+    "Historical": 13,
+    "New": 3,
+    "Diminishing": 2
+  },
+  "all_collisions": 607986
 }

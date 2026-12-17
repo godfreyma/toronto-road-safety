@@ -49,12 +49,33 @@ let cityShare = null;   // share of all reported crashes in Toronto that are ser
 // legend text can say {last}, which becomes the newest year in the data
 const fill = (s) => String(s).replace('{last}', lastYear || 'the latest year');
 
+const HOME = { center: [-79.38, 43.71], zoom: 10.3, pitch: 0, bearing: 0 };
 const map = new mapboxgl.Map({
   container: 'map',
   style: 'mapbox://styles/godfreyma/cmxiirkt9004e01sah2uy13rh',
-  center: [-79.38, 43.71],
-  zoom: 10.3
+  center: HOME.center,
+  zoom: HOME.zoom
 });
+
+// Reset view: back to all of Toronto, flat and facing north.
+// In report mode it goes back to the current stop instead (story.js sets resetHook).
+let resetHook = null;
+class ResetControl {
+  onAdd() {
+    this.el = document.createElement('div');
+    this.el.className = 'mapboxgl-ctrl mapboxgl-ctrl-group';
+    this.el.innerHTML = '<button type="button" class="reset-btn" title="Reset view" aria-label="Reset view">' +
+      '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+    this.el.querySelector('button').addEventListener('click', () => {
+      if (resetHook && resetHook()) return;
+      map.flyTo({ ...HOME, essential: true });
+    });
+    return this.el;
+  }
+  onRemove() { this.el.remove(); }
+}
+map.addControl(new ResetControl(), 'bottom-right');
 map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
 
 // ---------- red light camera icon, drawn in code ----------
@@ -519,6 +540,7 @@ map.on('load', async () => {
     map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; });
   }
+  document.dispatchEvent(new Event('mapready'));   // story.js waits for this
 });
 
 // ---------- search an address or intersection ----------

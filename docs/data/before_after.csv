@@ -8,7 +8,7 @@ site,name,start,before,after,city_before,city_after,relative_effect
 6085,Lake Shore Blvd W & Spadina Ave / Lower Spadina Ave,2017-08-07,416,381,103760,111496,0.85
 6086,Lake Shore Blvd W & Park Lawn Rd / Marine Parade Dr,2017-10-05,214,169,104973,110994,0.75
 6087,Sheppard Ave E & Bayview Ave,2017-07-13,350,261,103762,111657,0.69
-6088,Steeles Ave W & Weston Rd,2017-10-29,5,4,105201,110570,0.76
+6088,Steeles Ave W & Weston Rd,2017-10-29,5,4,105201,110570,
 6089,Lawrence Ave E & Greencedar Crct / Greenbrae Crct,2017-03-09,30,29,101108,111918,0.87
 6090,Finch Ave E & Birchmount Rd,2017-03-09,90,105,101108,111918,1.05
 6092,Bloor St W & The East Mall,2017-12-18,42,44,106498,110406,1.01
@@ -49,7 +49,7 @@ site,name,start,before,after,city_before,city_after,relative_effect
 6156,Steeles Ave W & Dufferin St,2018-09-04,0,0,109371,95602,
 6157,Dufferin St & Dupont St,2018-11-27,118,119,110047,89377,1.24
 6158,Bloor St W & Islington Ave,2018-11-27,82,72,110047,89377,1.08
-6159,Steeles Ave W & Highway 27,2019-02-28,1,0,111579,80484,0.0
+6159,Steeles Ave W & Highway 27,2019-02-28,1,0,111579,80484,
 6160,Sheppard Ave E & Don Mills Rd,2019-09-18,206,79,111373,66603,0.64
 6161,Steeles Ave W & Signet Dr / Old Weston Rd,2019-06-02,9,12,111442,72970,2.04
 6162,Kennedy Rd & Sheppard Ave E,2020-05-26,244,153,101988,63984,1.0
@@ -66,7 +66,7 @@ site,name,start,before,after,city_before,city_after,relative_effect
 6176,Warden Ave & Ellesmere Rd,2021-06-10,166,181,72334,82801,0.95
 6177,Warden Ave & Bridletowne Crcl,2021-12-15,19,32,62901,89937,1.18
 6178,Willowdale Ave & Bishop Ave,2021-04-06,12,9,77544,78160,0.74
-6179,Steeles Ave E & Warden Ave,2022-09-15,2,0,67587,97066,0.0
+6179,Steeles Ave E & Warden Ave,2022-09-15,2,0,67587,97066,
 6180,Cummer Ave & Willowdale Ave,2021-05-24,22,20,73774,81560,0.82
 6181,Sheppard Ave E & Victoria Park Ave,2021-05-26,108,95,73608,81754,0.79
 6182,Bathurst St & Finch Ave W,2021-07-28,88,109,69161,85303,1.0
@@ -82,7 +82,7 @@ site,name,start,before,after,city_before,city_after,relative_effect
 6234,Kennedy Rd & Finch Ave E,2021-11-08,79,105,64670,88896,0.97
 6235,Finch Ave E & Kenneth Ave,2022-08-28,23,45,66937,96729,1.35
 6236,Warden Ave & St Clair Ave E,2022-12-20,60,82,71615,99163,0.99
-6237,Willowdale Ave & Spring Garden Ave,2021-08-26,2,4,67651,86242,1.57
+6237,Willowdale Ave & Spring Garden Ave,2021-08-26,2,4,67651,86242,
 6238,O Connor Dr & Sunrise Ave,2021-11-08,10,10,64670,88896,0.73
 6239,Martin Grove Rd & Bethridge Rd,2021-09-29,15,20,66242,87610,1.01
 6240,Kingston Rd & Lawrence Ave E,2022-11-13,87,110,69597,98236,0.9
@@ -168,7 +168,7 @@ site,name,start,before,after,city_before,city_after,relative_effect
 6216,Midland Ave & Copthorne Ave / Passmore Ave,2021-08-15,17,21,68113,85974,0.98
 6217,Lawrence Ave E & The Donway E,2022-07-12,17,33,65656,95834,1.33
 6218,Sheppard Ave E & Midland Ave,2022-09-26,52,84,67816,97481,1.12
-6219,Steeles Ave E & Don Mills Rd,2021-09-12,2,2,66920,86898,0.77
+6219,Steeles Ave E & Don Mills Rd,2021-09-12,2,2,66920,86898,
 6220,St Clair Ave E & Kennedy Rd,2022-12-20,34,39,71615,99163,0.83
 6221,Danforth Rd & Midland Ave,2022-12-27,23,62,72131,99073,1.96
 6222,Finch Ave E & Mccowan Rd,2021-11-08,63,61,64670,88896,0.7
@@ -190,7 +190,7 @@ site,name,start,before,after,city_before,city_after,relative_effect
 6126,Rexdale Blvd & Kipling Ave,2017-10-19,244,261,105111,110727,1.02
 6127,Weston Rd & Lawrence Ave W,2017-10-19,107,109,105111,110727,0.97
 6128,Islington Ave & Albion Rd,2017-06-18,111,148,103385,111481,1.24
-6130,Yonge St & Steeles Ave,2017-08-10,3,0,103922,111462,0.0
+6130,Yonge St & Steeles Ave,2017-08-10,3,0,103922,111462,
 6131,St Clair Ave W & Runnymede Rd,2017-08-10,73,91,103922,111462,1.16
 6132,Warden Ave & Ashtonbee Rd,2017-03-12,105,112,100998,111973,0.96
 6134,Keele St & Lawrence Ave W,2017-08-10,226,179,103922,111462,0.74

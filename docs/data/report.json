@@ -1,0 +1,351 @@
+{
+  "title": "Site review, December 2026",
+  "date": "2026-12-17",
+  "link": "",
+  "stops": [
+    {
+      "id": "intro",
+      "name": "Where serious crashes cluster",
+      "stat": "2,835 people were killed or badly hurt on Toronto roads from 2015 to 2023.",
+      "camera": {
+        "center": [
+          -79.39,
+          43.7
+        ],
+        "zoom": 10.4,
+        "pitch": 0,
+        "bearing": 0
+      },
+      "view": {
+        "mode": "hotspot",
+        "user": "all",
+        "layers": {
+          "hex": true,
+          "heat": true,
+          "pts": false,
+          "sat": false
+        }
+      },
+      "look": "Hotter colours mean more serious crashes packed together.",
+      "text": [
+        "Click Next to visit 10 spots. The first five are bad for cyclists, and the rest are the worst areas outside downtown."
+      ]
+    },
+    {
+      "id": "dundas-w",
+      "name": "Dundas St W at Bathurst",
+      "part": "Cyclists",
+      "stat": "5 cyclists badly hurt here, and one died in 2020.",
+      "point": [
+        -79.4048,
+        43.6521
+      ],
+      "camera": {
+        "center": [
+          -79.4048,
+          43.6521
+        ],
+        "zoom": 16,
+        "pitch": 50,
+        "bearing": -17
+      },
+      "view": {
+        "mode": "hotspot",
+        "user": "cyc",
+        "layers": {
+          "hex": false,
+          "heat": false,
+          "pts": true,
+          "sat": true
+        }
+      },
+      "look": "Each dot is a serious crash with a cyclist. White means the rider died.",
+      "why": "The rider gets about a metre between parked car doors and the streetcar tracks.",
+      "fix": "Bike boxes at Bathurst, then a protected bike lane."
+    },
+    {
+      "id": "bloor-dufferin",
+      "name": "Bloor St W at Dufferin",
+      "part": "Cyclists",
+      "stat": "5 cyclists badly hurt, 3 of them in 2020.",
+      "point": [
+        -79.435,
+        43.6597
+      ],
+      "camera": {
+        "center": [
+          -79.435,
+          43.6597
+        ],
+        "zoom": 16.3,
+        "pitch": 50,
+        "bearing": -17
+      },
+      "view": {
+        "mode": "hotspot",
+        "user": "cyc",
+        "layers": {
+          "hex": false,
+          "heat": false,
+          "pts": true,
+          "sat": true
+        }
+      },
+      "look": "Each dot is a serious crash with a cyclist. White means the rider died.",
+      "why": "The bike lane has posts until the corner. At the corner, cars turning right cut across it.",
+      "fix": "Protect the corners and ban right turns on red."
+    },
+    {
+      "id": "bloor-spadina",
+      "name": "Bloor St W, Spadina to Lippincott",
+      "part": "Cyclists",
+      "stat": "5 cyclists badly hurt in 2016 and 2017, and none since.",
+      "point": [
+        -79.407,
+        43.6659
+      ],
+      "camera": {
+        "center": [
+          -79.407,
+          43.6659
+        ],
+        "zoom": 15.4,
+        "pitch": 45,
+        "bearing": -17
+      },
+      "view": {
+        "mode": "hotspot",
+        "user": "cyc",
+        "layers": {
+          "hex": false,
+          "heat": false,
+          "pts": true,
+          "sat": true
+        }
+      },
+      "look": "Each dot is a serious crash with a cyclist. White means the rider died.",
+      "why": "The protected bike lane went in here in 2016, and the crashes stopped after that.",
+      "fix": "Use the same design on the rest of Bloor."
+    },
+    {
+      "id": "queen-dufferin",
+      "name": "Queen and King at Dufferin",
+      "part": "Cyclists",
+      "stat": "4 cyclists badly hurt, 2 of them in the last two years of data.",
+      "point": [
+        -79.4282,
+        43.6409
+      ],
+      "camera": {
+        "center": [
+          -79.4282,
+          43.64
+        ],
+        "zoom": 15.4,
+        "pitch": 45,
+        "bearing": -17
+      },
+      "view": {
+        "mode": "hotspot",
+        "user": "cyc",
+        "layers": {
+          "hex": false,
+          "heat": false,
+          "pts": true,
+          "sat": true
+        }
+      },
+      "look": "Each dot is a serious crash with a cyclist. White means the rider died.",
+      "why": "Riders on Dufferin cross two sets of streetcar tracks at an angle, which is how wheels get caught.",
+      "fix": "Turn boxes, so riders can cross the tracks straight on."
+    },
+    {
+      "id": "dundas-e",
+      "name": "Dundas St E at Carlaw",
+      "part": "Cyclists",
+      "stat": "4 cyclists badly hurt, 2 of them in 2023.",
+      "point": [
+        -79.3415,
+        43.6648
+      ],
+      "camera": {
+        "center": [
+          -79.3415,
+          43.6648
+        ],
+        "zoom": 16,
+        "pitch": 45,
+        "bearing": 0
+      },
+      "view": {
+        "mode": "hotspot",
+        "user": "cyc",
+        "layers": {
+          "hex": false,
+          "heat": false,
+          "pts": true,
+          "sat": true
+        }
+      },
+      "look": "Each dot is a serious crash with a cyclist. White means the rider died.",
+      "why": "Cars on Dundas turn across the Carlaw bike route.",
+      "fix": "Paint the bike crossing, then add protected lanes."
+    },
+    {
+      "id": "jameson",
+      "name": "Jameson Ave, Parkdale",
+      "part": "Outside downtown",
+      "stat": "40 people killed or badly hurt, including 8 deaths. 23 of them were walking.",
+      "point": [
+        -79.4365,
+        43.636
+      ],
+      "camera": {
+        "center": [
+          -79.4365,
+          43.636
+        ],
+        "zoom": 14.8,
+        "pitch": 50,
+        "bearing": -17
+      },
+      "view": {
+        "mode": "ped_hotspot",
+        "user": "ped",
+        "layers": {
+          "hex": true,
+          "heat": false,
+          "pts": true,
+          "sat": false
+        }
+      },
+      "look": "The coloured hexagons are hotspots for people walking. The dots are crashes where someone on foot was hit.",
+      "why": "Drivers come off the Gardiner and straight onto a street of apartments, a school and a care home.",
+      "fix": "Give walkers a head start at lights, set a 30 km/h limit, and rebuild the ramps."
+    },
+    {
+      "id": "eglinton-brimley",
+      "name": "Eglinton Ave E at Brimley",
+      "part": "Outside downtown",
+      "stat": "13 people killed or badly hurt nearby. 7 of them were walking.",
+      "point": [
+        -79.248,
+        43.7366
+      ],
+      "camera": {
+        "center": [
+          -79.2478,
+          43.736
+        ],
+        "zoom": 15.6,
+        "pitch": 45,
+        "bearing": 0
+      },
+      "view": {
+        "mode": "ped_hotspot",
+        "user": "ped",
+        "layers": {
+          "hex": true,
+          "heat": false,
+          "pts": true,
+          "sat": false
+        }
+      },
+      "look": "The coloured hexagons are hotspots for people walking. The dots are crashes where someone on foot was hit.",
+      "why": "Crossing Eglinton means walking past six lanes, more than 30 m, so people cut across mid-block to the plaza.",
+      "fix": "Longer walk signals, a refuge island and a crossing between the plazas."
+    },
+    {
+      "id": "lawrence-e",
+      "name": "Lawrence Ave E, Markham Rd to Scarborough Golf Club Rd",
+      "part": "Outside downtown",
+      "stat": "3 people died along this 1.2 km stretch.",
+      "point": [
+        -79.2245,
+        43.7592
+      ],
+      "camera": {
+        "center": [
+          -79.2235,
+          43.7592
+        ],
+        "zoom": 14.8,
+        "pitch": 40,
+        "bearing": -17
+      },
+      "view": {
+        "mode": "hotspot",
+        "user": "all",
+        "layers": {
+          "hex": true,
+          "heat": false,
+          "pts": true,
+          "sat": false
+        }
+      },
+      "look": "The coloured hexagons are hotspots. The dots are serious crashes.",
+      "why": "Lights are far apart, so people walking have few safe places to cross six lanes.",
+      "fix": "More signal crossings, and left-turn arrows at Markham Road."
+    },
+    {
+      "id": "keele-steeles",
+      "name": "Keele St at Steeles Ave W",
+      "part": "Outside downtown",
+      "stat": "6 serious crashes at this one corner.",
+      "point": [
+        -79.4942,
+        43.7816
+      ],
+      "camera": {
+        "center": [
+          -79.4942,
+          43.7816
+        ],
+        "zoom": 16.5,
+        "pitch": 45,
+        "bearing": 0
+      },
+      "view": {
+        "mode": "hotspot",
+        "user": "all",
+        "layers": {
+          "hex": true,
+          "heat": false,
+          "pts": true,
+          "sat": true
+        }
+      },
+      "look": "The coloured hexagon marks the hotspot. The dots are serious crashes.",
+      "why": "Half of them are cars turning or hitting each other side-on.",
+      "fix": "Left turns on a green arrow only."
+    },
+    {
+      "id": "end",
+      "name": "What would help most",
+      "stat": "Fix Jameson first, then Dundas West.",
+      "camera": {
+        "center": [
+          -79.39,
+          43.7
+        ],
+        "zoom": 10.4,
+        "pitch": 0,
+        "bearing": 0
+      },
+      "view": {
+        "mode": "hotspot",
+        "user": "all",
+        "layers": {
+          "hex": true,
+          "heat": true,
+          "pts": false,
+          "sat": false
+        }
+      },
+      "look": "This is the whole city again. Use the reset button to come back here any time.",
+      "text": [
+        "These numbers count crashes, not trips, so busy streets show up more. Every site needs a visit before anything gets built."
+      ]
+    }
+  ]
+}

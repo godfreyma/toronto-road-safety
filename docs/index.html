@@ -26,7 +26,23 @@
         <ul id="qList" role="listbox" hidden></ul>
       </div>
       <div id="spot" hidden></div>
+      <button type="button" id="storyBtn" class="textbtn small" hidden>Enter report mode</button>
     </header>
+
+    <!-- report mode: one stop at a time, the map flies to each -->
+    <section id="story" hidden aria-live="polite">
+      <div class="st-top">
+        <span id="stTitle"></span>
+        <button type="button" id="stExit">Exit report</button>
+      </div>
+      <div class="st-prog"><i id="stBar"></i></div>
+      <div id="stBody"></div>
+      <div class="st-nav">
+        <button type="button" id="stBack" class="textbtn">Back</button>
+        <span id="stCount"></span>
+        <button type="button" id="stNext" class="textbtn primary">Next</button>
+      </div>
+    </section>
 
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="hot" aria-selected="true">Hotspots</button>
@@ -169,5 +185,6 @@
   </aside>
 
   <script src="app.js"></script>
+  <script src="story.js"></script>
 </body>
 </html>
