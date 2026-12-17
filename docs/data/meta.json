@@ -9,13 +9,13 @@
   "last_step": "2022\u20132023",
   "ksi_share_city": 0.0055,
   "categories": {
-    "No pattern": 5579,
-    "Quieter lately": 71,
-    "Sporadic": 58,
+    "No pattern": 5558,
+    "Quieter lately": 86,
+    "Sporadic": 61,
     "Persistent": 38,
-    "Consecutive": 15,
+    "Consecutive": 16,
     "Historical": 13,
-    "New": 3,
+    "New": 5,
     "Diminishing": 2
   },
   "all_collisions": 607986
