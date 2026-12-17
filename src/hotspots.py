@@ -19,6 +19,7 @@ PERIOD = 2        # years per time step for the Trend view. Steps count back fro
 FDR = True        # correct the All years and Pedestrians maps for testing thousands of hexagons at once
                   # (False Discovery Rate). Fewer, more trustworthy hotspots. The per-step hot/not-hot
                   # calls in the Trend view stay at plain 90%, since only overall hotspots get a trend.
+SEVERITY_FDR = False  # the severity map keeps plain 95%: FDR on ~370 tested hexagons wiped out almost every rating
 MIN_ALL = 20      # severity map: a hexagon needs this many reported crashes before it gets a rating
 MUCH_MORE = 5     # severity map: "Much more severe" = serious crashes at least this many times the city share
 
@@ -89,8 +90,8 @@ def severity(hexes, col, first, last):
         p_hi[i] = binomtest(int(k[i]), int(n[i]), city, alternative="greater").pvalue
         p_lo[i] = binomtest(int(k[i]), int(n[i]), city, alternative="less").pvalue
     tested = n >= MIN_ALL
-    hi_cut = cutoff(p_hi[tested], 0.05) if tested.any() else 0.05
-    lo_cut = cutoff(p_lo[tested], 0.05) if tested.any() else 0.05
+    hi_cut = fdr(p_hi[tested], 0.05) if SEVERITY_FDR and tested.any() else 0.05
+    lo_cut = fdr(p_lo[tested], 0.05) if SEVERITY_FDR and tested.any() else 0.05
     share = np.where(n > 0, k / np.maximum(n, 1), 0)
     out = []
     for i in range(len(n)):
