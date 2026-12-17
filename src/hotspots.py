@@ -128,7 +128,7 @@ def main():
     #    always complete; a leftover year at the start is dropped from the trend.
     first, last = int(ksi["year"].min()), int(ksi["year"].max())
     ksi["step"] = last - (last - ksi["year"]) // PERIOD * PERIOD   # step = the last year in it
-    steps = [s for s in sorted(ksi["step"].unique()) if s - PERIOD + 1 >= first]
+    steps = [int(s) for s in sorted(ksi["step"].unique()) if s - PERIOD + 1 >= first]
     H = []
     for s in steps:
         zs, ps = gi_star(hexes, ksi[ksi["step"] == s].groupby("hex_id").size(), w)
@@ -181,9 +181,9 @@ def main():
             "last_step": f"{last - PERIOD + 1}\u2013{last}" if PERIOD > 1 else str(last),
             "ksi_share_city": round(float(city_share), 4),
             "categories": {k: int(v) for k, v in hexes["category"].value_counts().items()}}
-    (OUT / "meta.json").write_text(json.dumps(meta, indent=2))
+    (OUT / "meta.json").write_text(json.dumps(meta, indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     print("Wrote docs/data/hotspots.geojson, ksi_points.geojson, meta.json")
 
 
 if __name__ == "__main__":
-    main()
+    main()
