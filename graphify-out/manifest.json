@@ -1,0 +1,122 @@
+{
+  ".github/workflows/update.yml": {
+    "mtime": 1796970648.4349005,
+    "seen": 1797491844.9287746,
+    "ast_hash": "40a5f316e0eccb2be9f1689afea27914",
+    "semantic_hash": ""
+  },
+  ".venv.venv/Scripts/activate/Scripts/Activate.ps1": {
+    "mtime": 1796938738.6953444,
+    "seen": 1797491844.9287746,
+    "ast_hash": "a4e2027a04afd3ed2d7a097725bff928",
+    "semantic_hash": ""
+  },
+  ".vscode/settings.json": {
+    "mtime": 1796939166.5641003,
+    "seen": 1797491844.9287746,
+    "ast_hash": "bfe50e4aec9432cfb202ddba53cfbde7",
+    "semantic_hash": ""
+  },
+  "docs/app.js": {
+    "mtime": 1797491842.1953125,
+    "seen": 1797491844.9287746,
+    "ast_hash": "9a5b1a20e09ad24f449ba22ddd363206",
+    "semantic_hash": ""
+  },
+  "docs/data/intersections.json": {
+    "mtime": 1797491842.199332,
+    "seen": 1797491844.9287746,
+    "ast_hash": "0de8e14ec68c9300b84f5ea98e4b4c05",
+    "semantic_hash": ""
+  },
+  "docs/data/meta.json": {
+    "mtime": 1797491842.215391,
+    "seen": 1797491844.9287746,
+    "ast_hash": "e1d591c725915d55d780df088372687d",
+    "semantic_hash": ""
+  },
+  "docs/data/sources.json": {
+    "mtime": 1797491842.215391,
+    "seen": 1797491844.9287746,
+    "ast_hash": "0a8807aa26806e81f6a8ae15ea3efe95",
+    "semantic_hash": ""
+  },
+  "docs/style.css": {
+    "mtime": 1797491842.215391,
+    "seen": 1797491844.9287746,
+    "ast_hash": "d1e2c026da0002d187e717462c0cdb4e",
+    "semantic_hash": ""
+  },
+  "src/before_after.py": {
+    "mtime": 1797491842.215391,
+    "seen": 1797491844.9287746,
+    "ast_hash": "1c4c88ab1edea80f13fae6e3d7d6cfdd",
+    "semantic_hash": ""
+  },
+  "src/clean.py": {
+    "mtime": 1797491842.215391,
+    "seen": 1797491844.9287746,
+    "ast_hash": "20e790be1699d085392e196af36a605c",
+    "semantic_hash": ""
+  },
+  "src/fetch.py": {
+    "mtime": 1797270902.0866117,
+    "seen": 1797491844.9287746,
+    "ast_hash": "dddacc5fad11e62ce7ffae3de7994a8b",
+    "semantic_hash": ""
+  },
+  "src/hotspots.py": {
+    "mtime": 1797491842.215391,
+    "seen": 1797491844.9287746,
+    "ast_hash": "56d92e3c9bc9bc8fd7e51e32808d0304",
+    "semantic_hash": ""
+  },
+  "src/run_pipeline.py": {
+    "mtime": 1797491842.215391,
+    "seen": 1797491844.9287746,
+    "ast_hash": "ca4715898fc27c7693406b9dd2578eee",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797277707.0382094,
+    "seen": 1797491844.9287746,
+    "ast_hash": "fb1f95de0463c8acc55ad86161bb91c4",
+    "semantic_hash": ""
+  },
+  "docs/index.html": {
+    "mtime": 1797491842.215391,
+    "seen": 1797491844.9287746,
+    "ast_hash": "10f89f27b7e5482a85486b3ccd514574",
+    "semantic_hash": ""
+  },
+  "notes.md": {
+    "mtime": 1797005552.4354076,
+    "seen": 1797491844.9287746,
+    "ast_hash": "15da748739d87d9bccf34dfc9fbed3cc",
+    "semantic_hash": ""
+  },
+  "requirements.txt": {
+    "mtime": 1796939432.3952885,
+    "seen": 1797491844.9287746,
+    "ast_hash": "d55138bda9e6b4b4cfdcc50451c416dc",
+    "semantic_hash": ""
+  },
+  "findings.pdf": {
+    "mtime": 1797007325.433821,
+    "seen": 1797491844.9287746,
+    "ast_hash": "04759618a4c2f656a19aa160b13ba98a",
+    "semantic_hash": ""
+  },
+  "images/categories.png": {
+    "mtime": 1796963273.3637311,
+    "seen": 1797491844.9287746,
+    "ast_hash": "8cc82d9776b63be857a548ca2ae2e063",
+    "semantic_hash": ""
+  },
+  "images/hotspots_overall.png": {
+    "mtime": 1796961318.9404485,
+    "seen": 1797491844.9287746,
+    "ast_hash": "5d01e0a85b0924e807c2b14e86d368c4",
+    "semantic_hash": ""
+  }
+}
