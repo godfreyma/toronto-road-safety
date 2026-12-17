@@ -12,6 +12,7 @@ const HEX = {
     ['New', '#ffcc00', 'Hot for the first time in {last}'],
     ['Sporadic', '#ffe58f', 'On and off, hot in {last}'],
     ['Diminishing', '#3fa9ff', 'Hot most years, improving'],
+    ['Quieter lately', '#b9c6d6', 'A hotspot overall, but not hot in {last}'],
     ['Historical', '#8fd0ff', 'Was hot, not anymore']
   ],
   hotspot: [
@@ -41,6 +42,9 @@ const hidden = new Set();
 let hexData = null;
 let years = '';
 let lastYear = '';
+let trendYears = '';
+let stepWord = 'years';
+let nSteps = null;
 let cityShare = null;   // share of all reported crashes in Toronto that are serious
 // legend text can say {last}, which becomes the newest year in the data
 const fill = (s) => String(s).replace('{last}', lastYear || 'the latest year');
@@ -113,7 +117,7 @@ function drawLegend() {
   const missing = mode === 'severity' && !hexData.features.some((f) => f.properties.severity);
   $('hotNote').textContent = missing
     ? 'This view fills in after the next data refresh.'
-    : `${NOTES[mode]}, ${years}`;
+    : `${NOTES[mode]}, ${mode === 'category' ? trendYears : years}`;
   $('legend').innerHTML = HEX[mode].map(([k, col, desc]) =>
     `<button type="button" class="lg${hidden.has(k) ? ' off' : ''}" data-k="${esc(k)}" aria-pressed="${!hidden.has(k)}">` +
     `<i class="hx" style="background:${col}"></i><span><b>${esc(k)}</b><small>${esc(fill(desc))}</small></span>` +
@@ -224,7 +228,10 @@ map.on('load', async () => {
   }
   hexData = hexes;
   years = `${meta.first_year}–${meta.last_year}`;
-  lastYear = String(meta.last_year);
+  lastYear = String(meta.last_step || meta.last_year);
+  trendYears = meta.trend_first_year ? `${meta.trend_first_year}–${meta.last_year}` : years;
+  stepWord = meta.period_years === 2 ? 'two-year stretches' : meta.period_years > 1 ? `${meta.period_years}-year stretches` : 'years';
+  nSteps = meta.trend_steps || null;
   cityShare = typeof meta.ksi_share_city === 'number' ? meta.ksi_share_city : null;
 
   const hotCount = hexes.features.filter((f) => f.properties.hotspot !== 'Not significant').length;
@@ -331,7 +338,8 @@ map.on('load', async () => {
     const better = rels.filter((v) => v < 1).length;
     $('rlcStats').innerHTML = `<b>${rlc.features.length}</b> cameras checked. ` +
       `<b>${better}</b> did better than the rest of Toronto, <b>${rels.length - better}</b> didn't` +
-      (rlc.features.length > rels.length ? `, ${rlc.features.length - rels.length} had too little data.` : '.');
+      (rlc.features.length > rels.length ? `, ${rlc.features.length - rels.length} had too few crashes to tell.` : '.') +
+      ' One camera on its own is a weak signal, so go by the findings below.';
 
     map.addSource('rlc', { type: 'geojson', data: rlc });
     map.addLayer({ id: 'rlc', type: 'symbol', source: 'rlc',
@@ -436,7 +444,7 @@ map.on('load', async () => {
         (row ? `<span class="pop-muted">${esc(row[2])}</span><br>` : '');
     }
     popup(e, head + `${esc(p.ksi)} serious crashes here (all types), ${years}<br>` +
-      `Hotspot in ${esc(p.years_hot)} of those years` + none);
+      `Hot in ${esc(p.years_hot)} of ${nSteps ? `the ${nSteps} ` : 'those '}${stepWord}` + none);
   };
 
   const crashPopup = (e, f) => {
@@ -725,4 +733,4 @@ $('layersBtn').addEventListener('click', () => {
 if (window.matchMedia('(max-width: 640px)').matches) {
   $('layers').classList.add('closed');
   $('layersBtn').setAttribute('aria-expanded', 'false');
-}
+}

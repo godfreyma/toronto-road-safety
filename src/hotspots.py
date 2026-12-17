@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import geopandas as gpd
 import pymannkendall as mk
-from scipy.stats import binom
+from scipy.stats import binomtest
 from libpysal.weights import KNN
 from esda import fdr
 from esda.getisord import G_Local
@@ -14,9 +14,11 @@ PROC, OUT = Path("data/processed"), Path("docs/data")
 OUT.mkdir(parents=True, exist_ok=True)
 CRS_M = 2952
 HOT_P = 0.10      # "hot" = hot spot at 90% confidence or more
-PERIOD = 1        # years per time step; try 2 if yearly results are too sparse
-FDR = False       # True = correct for testing thousands of hexagons at once (False Discovery Rate).
-                  # Stricter: fewer, more trustworthy hotspots. Changes the headline counts.
+PERIOD = 2        # years per time step for the Trend view. Steps count back from the last year,
+                  # and a leftover year at the start is left out of the trend (it still counts in All years).
+FDR = True        # correct the All years and Pedestrians maps for testing thousands of hexagons at once
+                  # (False Discovery Rate). Fewer, more trustworthy hotspots. The per-step hot/not-hot
+                  # calls in the Trend view stay at plain 90%, since only overall hotspots get a trend.
 MIN_ALL = 20      # severity map: a hexagon needs this many reported crashes before it gets a rating
 MUCH_MORE = 5     # severity map: "Much more severe" = serious crashes at least this many times the city share
 
@@ -50,19 +52,21 @@ def levels(z, p):
     return out
 
 
-def classify(hot, trend):
-    """Simplified version of Esri's emerging hot spot categories."""
-    n, k, last = len(hot), sum(hot), hot[-1]
-    if k == 0:
+def classify(hot, trend, overall_hot):
+    """Simplified version of Esri's emerging hot spot categories.
+    Only hexagons that are hotspots over all years get a category, so the Trend view
+    shows the same places as the headline count."""
+    if not overall_hot:
         return "No pattern"
+    n, k, last = len(hot), sum(hot), hot[-1]
+    if k == 0 or not last:
+        return "Historical" if k and sum(hot[:-1]) >= 0.9 * (n - 1) else "Quieter lately"
     if k >= 0.9 * n and last:
         if trend == "increasing":
             return "Intensifying"
         if trend == "decreasing":
             return "Diminishing"
         return "Persistent"
-    if not last:
-        return "Historical" if sum(hot[:-1]) >= 0.9 * (n - 1) else "No pattern"
     if k == 1:
         return "New"
     run = 0
@@ -80,10 +84,11 @@ def severity(hexes, col, first, last):
     n = hexes["hex_id"].map(c.groupby("hex_id").size()).fillna(0).astype(int).to_numpy()
     k = np.minimum(hexes["ksi"].to_numpy(), n)   # the two datasets geocode a little differently
     city = k.sum() / n.sum()
+    p_hi, p_lo = np.ones(len(n)), np.ones(len(n))
+    for i in np.flatnonzero(n >= MIN_ALL):
+        p_hi[i] = binomtest(int(k[i]), int(n[i]), city, alternative="greater").pvalue
+        p_lo[i] = binomtest(int(k[i]), int(n[i]), city, alternative="less").pvalue
     tested = n >= MIN_ALL
-    # same p-values as scipy's binomtest "greater" / "less", for every hexagon at once
-    p_hi = np.where(tested, binom.sf(k - 1, n, city), 1.0)
-    p_lo = np.where(tested, binom.cdf(k, n, city), 1.0)
     hi_cut = cutoff(p_hi[tested], 0.05) if tested.any() else 0.05
     lo_cut = cutoff(p_lo[tested], 0.05) if tested.any() else 0.05
     share = np.where(n > 0, k / np.maximum(n, 1), 0)
@@ -119,35 +124,39 @@ def main():
     hexes["ped_hotspot"] = levels(zp, pp)
     print(hexes["hotspot"].value_counts().to_string())
 
-    # 2. Gi* for each time step
-    first = int(ksi["year"].min())
-    ksi["step"] = ksi["year"] - (ksi["year"] - first) % PERIOD
-    steps = sorted(ksi["step"].unique())
-    Z, H = [], []
+    # 2. Gi* for each time step. Steps count back from the last year so the latest step is
+    #    always complete; a leftover year at the start is dropped from the trend.
+    first, last = int(ksi["year"].min()), int(ksi["year"].max())
+    ksi["step"] = last - (last - ksi["year"]) // PERIOD * PERIOD   # step = the last year in it
+    steps = [s for s in sorted(ksi["step"].unique()) if s - PERIOD + 1 >= first]
+    H = []
     for s in steps:
         zs, ps = gi_star(hexes, ksi[ksi["step"] == s].groupby("hex_id").size(), w)
-        Z.append(zs)
-        H.append((zs > 0) & (ps < cutoff(ps, HOT_P)))
-        print(f"  {s}: {int(H[-1].sum())} hot hexagons")
-    Z, H = np.column_stack(Z), np.column_stack(H)
+        H.append((zs > 0) & (ps < HOT_P))
+        print(f"  {s - PERIOD + 1}-{s}: {int(H[-1].sum())} hot hexagons")
+    H = np.column_stack(H)
+    trend_first = steps[0] - PERIOD + 1
+    # the trend test uses yearly z-scores: a handful of 2-year steps is too few for Mann-Kendall
+    years = list(range(trend_first, last + 1))
+    Z = np.column_stack([gi_star(hexes, ksi[ksi["year"] == y].groupby("hex_id").size(), w)[0] for y in years])
 
     # 3. Trend + category for each hexagon
+    overall = (hexes["hotspot"] != "Not significant").to_numpy()
     cats, trends = [], []
     for i in range(len(hexes)):
-        if not H[i].any():
+        if not overall[i]:
             cats.append("No pattern")
             trends.append("no trend")
             continue
         t = mk.original_test(Z[i]).trend
         trends.append(t)
-        cats.append(classify(list(H[i]), t))
+        cats.append(classify(list(H[i]), t, True))
     hexes["years_hot"] = H.sum(axis=1).astype(int)
     hexes["trend"], hexes["category"] = trends, cats
     print(hexes["category"].value_counts().to_string())
 
     # 4. Severity: how often a crash here is serious, compared with the whole city
-    last = int(ksi["year"].max())
-    col = gpd.read_file(PROC / "collisions.gpkg", columns=["year", "hex_id"], ignore_geometry=True)
+    col = gpd.read_file(PROC / "collisions.gpkg")
     hexes["all_crashes"], hexes["ksi_share"], hexes["severity"], city_share = severity(hexes, col, first, last)
     print(hexes["severity"].value_counts().to_string())
 
@@ -168,6 +177,8 @@ def main():
     meta = {"updated": date.today().isoformat(),
             "first_year": first, "last_year": int(ksi["year"].max()),
             "ksi_collisions": int(len(ksi)), "period_years": PERIOD,
+            "trend_first_year": trend_first, "trend_steps": len(steps),
+            "last_step": f"{last - PERIOD + 1}\u2013{last}" if PERIOD > 1 else str(last),
             "ksi_share_city": round(float(city_share), 4),
             "categories": {k: int(v) for k, v in hexes["category"].value_counts().items()}}
     (OUT / "meta.json").write_text(json.dumps(meta, indent=2))

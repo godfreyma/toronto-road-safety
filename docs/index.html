@@ -51,7 +51,7 @@
       </section>
 
       <section data-pane="crash" hidden>
-        <p class="note">These filters change the crash dots and density only. Hotspots always use all years.</p>
+        <p class="note">These filters change the crash dots and density only, not the hotspots.</p>
         <label class="field">Involving
           <select id="user">
             <option value="all">Anyone</option>
@@ -83,7 +83,7 @@
         <div class="iconkey">
           <span><img id="keyGood" alt="">Did better than the rest of Toronto</span>
           <span><img id="keyBad" alt="">Did worse than the rest of Toronto</span>
-          <span><img id="keyNa" alt="">Not enough crashes to tell</span>
+          <span><img id="keyNa" alt="">Not enough crashes to tell (under 10)</span>
         </div>
         <p class="note">Method: all crashes within 50 m, 2 years before and after each camera started, compared with the rest of Toronto over the same years. Crashes rise and fall citywide (COVID, for one), so a camera only counts as helping if its corner beat that. Treat it as a pattern. Cameras often go where crashes just spiked, so some drop was likely anyway.</p>
         <button type="button" id="rlcOn" class="textbtn">Show cameras</button>
@@ -98,7 +98,7 @@
         <h2>Hotspots</h2>
         <p>Hexagons mark areas where serious crashes bunch up more than you'd expect by chance. Each one is about 0.1 km², a couple of blocks. A coloured hexagon is the centre of a cluster, so it can have no crashes of its own.</p>
         <dl class="guide">
-          <dt>Trend</dt><dd>Whether each hotspot is new, sticking around or fading over the years.</dd>
+          <dt>Trend</dt><dd>Whether each hotspot is new, sticking around or quieter lately, checked in 2-year steps.</dd>
           <dt>All years</dt><dd>Every year counted together. The most reliable view.</dd>
           <dt>Pedestrians</dt><dd>Only crashes where someone walking was hit.</dd>
           <dt>Severity</dt><dd>How likely a crash here is to kill or badly hurt someone, compared with the rest of Toronto. Busy spots full of fender benders show up low. Fast, wide roads tend to show up high.</dd>
@@ -170,4 +170,4 @@
 
   <script src="app.js"></script>
 </body>
-</html>
+</html>
